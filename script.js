@@ -620,8 +620,9 @@
 
           requestAnimationFrame(() => {
             clones.forEach(({ clone, targetLeft, targetTop }) => {
-              clone.style.left = `${targetLeft}px`;
-              clone.style.top = `${targetTop}px`;
+              const startLeft = parseFloat(clone.style.left);
+              const startTop = parseFloat(clone.style.top);
+              clone.style.transform = `translate3d(${targetLeft - startLeft}px, ${targetTop - startTop}px, 0)`;
             });
           });
         }
@@ -649,7 +650,7 @@
               startConfetti();
             }, 180);
           }
-        }, clones.length > 0 ? 225 : 40);
+        }, clones.length > 0 ? 150 : 40);
       }
 
       function triggerInvalidFeedback(idx) {
