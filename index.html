@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>ボールソートパズル</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="app-shell">
+    <!-- 上部ヘッダー -->
+    <header class="header">
+      <div class="top-bar">
+        <div class="title-area">
+          <h1>BALL SORT</h1>
+        </div>
+        <div class="move-badge">
+          手数 <span id="move-count">0</span>
+        </div>
+        <button class="sound-btn" id="sound-toggle" aria-label="効果音切替">
+          <svg id="sound-icon-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="sound-icon-off" style="display:none;" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="selector-group">
+        <!-- 色数切り替え（10・12・14色） -->
+        <div class="seg-row" id="color-count-bar">
+          <button class="seg-btn active" data-colors="10">10色（12本）</button>
+          <button class="seg-btn" data-colors="12">12色（14本）</button>
+          <button class="seg-btn" data-colors="14">14色（16本）</button>
+        </div>
+        <!-- デザインテーマ切り替え -->
+        <div class="seg-row" id="theme-bar">
+          <button class="seg-btn active" data-theme="wagara">和柄</button>
+          <button class="seg-btn" data-theme="celestial">天体</button>
+          <button class="seg-btn" data-theme="billiard">ビリヤード</button>
+          <button class="seg-btn" data-theme="gem">宝石カット</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 盤面エリア（常に上下2段） -->
+    <main class="board-wrapper" id="board">
+      <div class="tube-row" id="row-top"></div>
+      <div class="tube-row" id="row-bottom"></div>
+    </main>
+
+    <!-- 下部親指コントロール -->
+    <footer class="footer-controls">
+      <button class="action-btn" id="btn-undo" disabled>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 14 4 9l5-5"></path>
+          <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"></path>
+        </svg>
+        1手戻す
+      </button>
+      <button class="action-btn" id="btn-restart">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+        やり直し
+      </button>
+      <button class="action-btn primary" id="btn-new">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="5 3 19 12 5 21 5 3"></polygon>
+        </svg>
+        新しい問題
+      </button>
+    </footer>
+  </div>
+
+  <!-- クリア祝福モーダル -->
+  <div class="modal-backdrop" id="win-modal">
+    <div class="modal-card">
+      <div class="modal-trophy">🏆</div>
+      <div class="modal-title">ステージクリア！</div>
+      <div class="modal-sub">クリア手数：<strong id="final-moves">0</strong> 手</div>
+      <button class="modal-btn" id="btn-next-stage">次の問題へ</button>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

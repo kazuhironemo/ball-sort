@@ -1,0 +1,439 @@
+:root {
+      --bg-top: #090d16;
+      --bg-bottom: #131b2e;
+      --panel-bg: rgba(255, 255, 255, 0.06);
+      --panel-border: rgba(255, 255, 255, 0.12);
+      --text-main: #f1f5f9;
+      --text-sub: #94a3b8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.45);
+      --complete-glow: rgba(52, 211, 153, 0.5);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: linear-gradient(170deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      touch-action: manipulation;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 520px;
+      height: 100%;
+      height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding-top: max(8px, env(safe-area-inset-top));
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+      padding-left: max(8px, env(safe-area-inset-left));
+      padding-right: max(8px, env(safe-area-inset-right));
+    }
+
+    /* ヘッダー */
+    .header {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 10;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 4px;
+    }
+
+    .title-area {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-area h1 {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background: linear-gradient(90deg, #e2e8f0, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .move-badge {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .move-badge span {
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      font-size: 15px;
+    }
+
+    .sound-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .sound-btn:active {
+      transform: scale(0.92);
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    /* 色数・テーマ切り替えバー */
+    .selector-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .seg-row {
+      display: flex;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 2px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 0.16s, color 0.16s;
+      white-space: nowrap;
+    }
+
+    .seg-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      color: #ffffff;
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.55);
+    }
+
+    .seg-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* プレイエリア（上下2段） */
+    .board-wrapper {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      padding: 6px 0;
+      position: relative;
+      touch-action: none;
+    }
+
+    .tube-row {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: var(--tube-gap, 8px);
+      padding-top: var(--lift-space, 32px);
+    }
+
+    .tube-slot {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      width: var(--tube-w, 46px);
+      height: var(--tube-h, 176px);
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    /* ガラス試験管 */
+    .tube-glass {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 6px 6px 24px 24px;
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.13) 0%,
+        rgba(255, 255, 255, 0.03) 25%,
+        rgba(255, 255, 255, 0.02) 75%,
+        rgba(255, 255, 255, 0.10) 100%
+      );
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      border-top: none;
+      box-shadow:
+        inset 0 -8px 14px rgba(0, 0, 0, 0.35),
+        0 6px 14px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: center;
+      padding-bottom: 5px;
+      gap: var(--ball-gap, 3px);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s, box-shadow 0.18s;
+    }
+
+    /* 試験管のリム（飲み口） */
+    .tube-glass::before {
+      content: "";
+      position: absolute;
+      top: -5px;
+      left: -4px;
+      right: -4px;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.45), rgba(255,255,255,0.16));
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      pointer-events: none;
+    }
+
+    .tube-slot.selected .tube-glass {
+      border-color: var(--accent);
+      box-shadow:
+        0 0 18px var(--accent-glow),
+        inset 0 -8px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .tube-slot.drag-target .tube-glass {
+      border-color: #fbbf24;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.55);
+      transform: scale(1.04);
+    }
+
+    .tube-slot.completed .tube-glass {
+      border-color: #34d399;
+      box-shadow:
+        0 0 18px var(--complete-glow),
+        inset 0 0 12px rgba(52, 211, 153, 0.22);
+    }
+
+    .tube-slot.invalid-shake {
+      animation: shakeTube 0.32s ease-in-out;
+    }
+
+    @keyframes shakeTube {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    /* ボール */
+    .ball {
+      width: var(--ball-size, 36px);
+      height: var(--ball-size, 36px);
+      border-radius: 50%;
+      position: relative;
+      flex: 0 0 auto;
+      box-shadow:
+        inset -3px -4px 7px rgba(0, 0, 0, 0.45),
+        inset 2px 3px 5px rgba(255, 255, 255, 0.45),
+        0 2px 4px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .ball svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 持ち上げ状態の連続ボール */
+    .ball.lifted {
+      transform: translateY(var(--lift-offset, -34px)) scale(1.06);
+      z-index: 20;
+      box-shadow:
+        inset -3px -4px 7px rgba(0, 0, 0, 0.45),
+        inset 2px 3px 5px rgba(255, 255, 255, 0.5),
+        0 8px 14px rgba(0, 0, 0, 0.55);
+    }
+
+    /* 飛行アニメーション用ボール */
+    .flying-ball {
+      position: fixed;
+      z-index: 999;
+      pointer-events: none;
+      margin: 0;
+      transition: left 0.22s cubic-bezier(0.2, 0.85, 0.3, 1), top 0.22s cubic-bezier(0.2, 0.85, 0.3, 1);
+    }
+
+    /* 下部親指アクションバー */
+    .footer-controls {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.15fr;
+      gap: 8px;
+      padding-top: 4px;
+      z-index: 10;
+    }
+
+    .action-btn {
+      height: 48px;
+      border-radius: 14px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s, opacity 0.15s;
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: scale(0.95);
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.38;
+      cursor: default;
+    }
+
+    .action-btn.primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: rgba(125, 211, 252, 0.45);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+    }
+
+    .action-btn.primary:active {
+      background: linear-gradient(135deg, #0369a1, #1d4ed8);
+    }
+
+    /* クリアモーダル */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 9, 18, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      padding: 20px;
+    }
+
+    .modal-backdrop.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 340px;
+      background: linear-gradient(160deg, #162038, #0f172a);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 24px;
+      padding: 26px 22px;
+      text-align: center;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+      transform: scale(0.9);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-backdrop.show .modal-card {
+      transform: scale(1);
+    }
+
+    .modal-trophy {
+      font-size: 46px;
+      margin-bottom: 8px;
+    }
+
+    .modal-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+
+    .modal-sub {
+      font-size: 14px;
+      color: var(--text-sub);
+      margin-bottom: 20px;
+    }
+
+    .modal-sub strong {
+      color: #38bdf8;
+      font-size: 18px;
+    }
+
+    .modal-btn {
+      width: 100%;
+      height: 50px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
+    }
+
+    .modal-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* 紙吹雪キャンバス */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 998;
+    }
