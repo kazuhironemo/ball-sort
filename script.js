@@ -34,6 +34,13 @@
           </defs>
           <circle cx="50" cy="50" r="50" fill="url(#${gradId})"/>
         `;
+        const colorMark = `
+          <g>
+            <circle cx="50" cy="50" r="30" fill="#0f172a" fill-opacity="0.78" stroke="#fff" stroke-width="3"/>
+            <text x="50" y="62" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900"
+              font-size="${id >= 9 ? 34 : 44}" fill="#fff">${id + 1}</text>
+          </g>
+        `;
 
         if (theme === "wagara") {
           const patterns = [
@@ -116,7 +123,7 @@
               <path d="M18 54l14-14h20L38 54zM64 54l14-14H58z" fill="${c.dark}" opacity="0.55"/>
             </g>`
           ];
-          return `<svg viewBox="0 0 100 100">${bgGrad}${patterns[id]}</svg>`;
+          return `<svg viewBox="0 0 100 100">${bgGrad}${patterns[id]}${colorMark}</svg>`;
         }
 
         if (theme === "celestial") {
@@ -203,7 +210,7 @@
               <path d="M50 50 C38 50, 34 40, 42 32 C52 22, 68 30, 68 42 C68 56, 54 64, 42 58"/>
             </g>`
           ];
-          return `<svg viewBox="0 0 100 100">${bgGrad}${celestial[id]}</svg>`;
+          return `<svg viewBox="0 0 100 100">${bgGrad}${celestial[id]}${colorMark}</svg>`;
         }
 
         if (theme === "billiard") {
@@ -315,7 +322,7 @@
             <line x1="50" y1="84" x2="50" y2="66"/><line x1="16" y1="50" x2="34" y2="50"/>
           </g>`
         ];
-        return `<svg viewBox="0 0 100 100">${bgGrad}${gemShapes[id]}</svg>`;
+        return `<svg viewBox="0 0 100 100">${bgGrad}${gemShapes[id]}${colorMark}</svg>`;
       }
 
       // ゲーム状態
