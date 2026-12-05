@@ -22,6 +22,7 @@
 
       // テーマに応じたSVGアイコンを生成
       const CHARACTER_EMOJIS = ["🦊", "🦉", "🐧", "🐱", "🐸", "🐰", "🦁", "🐢", "🐙", "🦌", "🦝", "🐻", "🦔", "🐉"];
+      const CHARACTER_COLORS = Array.from({ length: 14 }, (_, id) => `hsl(${Math.round(id * 360 / 14)} 82% 48%)`);
 
       function getBallSVG(id, theme) {
         const c = PALETTE[id % PALETTE.length];
@@ -45,7 +46,7 @@
         `;
 
         if (theme === "characters") {
-          return `<svg viewBox="0 0 100 100">${bgGrad}<text x="50" y="84" text-anchor="middle" font-size="94" font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif">${CHARACTER_EMOJIS[id]}</text></svg>`;
+          return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="${CHARACTER_COLORS[id]}"/><text x="50" y="78" text-anchor="middle" font-size="78" font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif">${CHARACTER_EMOJIS[id]}</text></svg>`;
         }
 
         if (theme === "wagara") {
