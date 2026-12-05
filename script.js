@@ -21,6 +21,8 @@
       ];
 
       // テーマ別SVGデザイン生成（12種完全対応）
+      let characterIcons = null;
+
       function getBallSVG(id, theme) {
         const c = PALETTE[id % PALETTE.length];
         const gradId = `g-${theme}-${id}`;
@@ -41,6 +43,114 @@
               font-size="${id >= 9 ? 34 : 44}" fill="#fff">${id + 1}</text>
           </g>
         `;
+
+        if (theme === "characters") {
+          if (!characterIcons) {
+            characterIcons = [
+            `<g stroke="#7c2d12" stroke-width="4" stroke-linejoin="round">
+              <path d="M23 43 21 17l21 15Q50 28 58 32l21-15-2 26a30 30 0 1 1-54 0Z" fill="#fb923c"/>
+              <path d="m29 39-4-15 14 12m32 3 4-15-14 12" fill="#ffedd5" stroke="none"/>
+              <path d="M30 54q8-8 16 0m8 0q8-8 16 0" fill="none" stroke="#1f2937"/>
+              <path d="M37 67q13-12 26 0l-13 10Z" fill="#fff7ed"/>
+              <circle cx="50" cy="65" r="3" fill="#7c2d12" stroke="none"/>
+            </g>`,
+            `<g stroke="#334155" stroke-width="4" stroke-linejoin="round">
+              <path d="M20 43 27 24l12 10q11-5 22 0l12-10 7 19a30 30 0 1 1-60 0Z" fill="#a78bfa"/>
+              <ellipse cx="39" cy="50" rx="12" ry="15" fill="#fff"/>
+              <ellipse cx="61" cy="50" rx="12" ry="15" fill="#fff"/>
+              <circle cx="40" cy="51" r="4" fill="#1e293b"/><circle cx="60" cy="51" r="4" fill="#1e293b"/>
+              <path d="m45 67 5-5 5 5-5 5Z" fill="#fbbf24"/>
+            </g>`,
+            `<g stroke="#0f172a" stroke-width="4" stroke-linejoin="round">
+              <ellipse cx="50" cy="55" rx="29" ry="34" fill="#1e293b"/>
+              <path d="M31 53q19-22 38 0v28q-19 13-38 0Z" fill="#f8fafc"/>
+              <circle cx="40" cy="43" r="3.5" fill="#fff"/><circle cx="60" cy="43" r="3.5" fill="#fff"/>
+              <path d="m43 55 7-5 7 5-7 7Z" fill="#f97316"/>
+              <path d="m37 83-5 6m31-6 5 6" fill="none" stroke="#f97316" stroke-width="6"/>
+            </g>`,
+            `<g stroke="#4c1d95" stroke-width="4" stroke-linejoin="round">
+              <path d="m22 39 5-24 22 15 24-15 5 24a30 30 0 1 1-56 0Z" fill="#c084fc"/>
+              <path d="m30 35 1-13 13 10m25 3-1-13-13 10" fill="#fbcfe8"/>
+              <path d="M32 52h12m12 0h12" stroke="#1f2937" stroke-width="5"/>
+              <ellipse cx="50" cy="68" rx="12" ry="9" fill="#fff"/>
+              <path d="M38 66 20 61m20 13-19 4m41-12 18-5m-18 17 19 4" fill="none" stroke="#fff"/>
+            </g>`,
+            `<g stroke="#14532d" stroke-width="4" stroke-linejoin="round">
+              <path d="M23 47q0-24 27-24t27 24q0 29-27 29T23 47Z" fill="#4ade80"/>
+              <path d="M27 37Q22 14 39 26l8 10m6 0 8-10q17-12 12 11" fill="#86efac"/>
+              <circle cx="38" cy="38" r="8" fill="#fff"/><circle cx="62" cy="38" r="8" fill="#fff"/>
+              <circle cx="39" cy="39" r="3.5" fill="#14532d"/><circle cx="61" cy="39" r="3.5" fill="#14532d"/>
+              <path d="M39 59q11 10 22 0" fill="none" stroke="#14532d"/>
+            </g>`,
+            `<g stroke="#9d174d" stroke-width="4" stroke-linejoin="round">
+              <path d="M34 47Q19 27 28 12q14 1 18 31m20 4q15-20 6-35-14 1-18 31" fill="#f9a8d4"/>
+              <path d="M25 57a25 25 0 1 1 50 0 25 25 0 0 1-50 0Z" fill="#fce7f3"/>
+              <path d="M35 55h10m10 0h10" stroke="#1f2937"/>
+              <path d="m44 67 6-5 6 5-6 5Z" fill="#ec4899"/>
+            </g>`,
+            `<g stroke="#78350f" stroke-width="4" stroke-linejoin="round">
+              <path d="m50 15 9 10 15-2-2 14 12 8-9 12 4 15-16 1-13 12-13-12-16-1 4-15-9-12 12-8-2-14 15 2Z" fill="#f59e0b"/>
+              <ellipse cx="50" cy="55" rx="22" ry="23" fill="#fde68a"/>
+              <circle cx="42" cy="49" r="3" fill="#422006"/><circle cx="58" cy="49" r="3" fill="#422006"/>
+              <path d="M42 64q8 8 16 0" fill="none" stroke="#422006"/>
+              <circle cx="30" cy="36" r="7" fill="#fcd34d"/><circle cx="70" cy="36" r="7" fill="#fcd34d"/>
+            </g>`,
+            `<g stroke="#164e63" stroke-width="4" stroke-linejoin="round">
+              <path d="M21 57a29 25 0 0 1 58 0v8H21Z" fill="#14b8a6"/>
+              <path d="M28 52h44v26q-22 13-44 0Z" fill="#0f766e"/>
+              <path d="m50 53 12 7-12 7-12-7Z" fill="#99f6e4"/>
+              <circle cx="62" cy="69" r="12" fill="#2dd4bf"/>
+              <path d="M72 68q18-4 12 12-5 10-17 1" fill="#2dd4bf"/>
+              <circle cx="66" cy="65" r="2.5" fill="#134e4a" stroke="none"/>
+            </g>`,
+            `<g stroke="#6b21a8" stroke-width="4" stroke-linejoin="round">
+              <path d="M23 50q-8 13 3 19-4 13 9 14 4 12 15 4 11 8 15-4 13-1 9-14 11-6 3-19" fill="none" stroke="#c084fc" stroke-width="8"/>
+              <path d="M22 48a28 25 0 0 1 56 0q0 20-28 20T22 48Z" fill="#e879f9"/>
+              <circle cx="40" cy="48" r="3" fill="#fff"/><circle cx="60" cy="48" r="3" fill="#fff"/>
+              <path d="M43 58q7 6 14 0" fill="none"/>
+              <circle cx="31" cy="72" r="2" fill="#f5d0fe"/><circle cx="69" cy="72" r="2" fill="#f5d0fe"/>
+            </g>`,
+            `<g stroke="#7f1d1d" stroke-width="4" stroke-linejoin="round">
+              <path d="m31 35-14-8m14 8-5-16m5 16 10-14m28 14 14-8m-14 8 5-16m-5 16L59 21" fill="none" stroke="#a16207" stroke-width="6"/>
+              <path d="M26 48q0-21 24-21t24 21v19q-24 23-48 0Z" fill="#d6a86e"/>
+              <path d="m27 48-12-6 10 18m48-12 12-6-10 18" fill="#fcd34d"/>
+              <ellipse cx="50" cy="62" rx="15" ry="12" fill="#fef3c7"/>
+              <circle cx="41" cy="48" r="3" fill="#292524"/><circle cx="59" cy="48" r="3" fill="#292524"/>
+              <circle cx="50" cy="60" r="3" fill="#78350f"/>
+            </g>`,
+            `<g stroke="#334155" stroke-width="4" stroke-linejoin="round">
+              <circle cx="32" cy="36" r="12" fill="#64748b"/><circle cx="68" cy="36" r="12" fill="#64748b"/>
+              <path d="M22 56q0-29 28-29t28 29q0 25-28 30-28-5-28-30Z" fill="#94a3b8"/>
+              <path d="M23 47q27-18 54 0v14q-27-15-54 0Z" fill="#1e293b"/>
+              <circle cx="39" cy="52" r="3" fill="#fff"/><circle cx="61" cy="52" r="3" fill="#fff"/>
+              <ellipse cx="50" cy="69" rx="13" ry="9" fill="#e2e8f0"/>
+              <path d="M45 68h10m-5 0v5" stroke="#334155"/>
+            </g>`,
+            `<g stroke="#78350f" stroke-width="4" stroke-linejoin="round">
+              <circle cx="32" cy="31" r="12" fill="#b45309"/><circle cx="68" cy="31" r="12" fill="#b45309"/>
+              <circle cx="50" cy="54" r="31" fill="#d97706"/>
+              <ellipse cx="50" cy="67" rx="17" ry="13" fill="#fef3c7"/>
+              <circle cx="40" cy="49" r="3" fill="#292524"/><circle cx="60" cy="49" r="3" fill="#292524"/>
+              <ellipse cx="50" cy="63" rx="5" ry="4" fill="#292524"/>
+              <path d="M45 72q5 5 10 0" fill="none"/>
+            </g>`,
+            `<g stroke="#78350f" stroke-width="4" stroke-linejoin="round">
+              <path d="m21 53 8-28 10 18 8-26 9 25 14-17 2 28q-7 29-25 29T21 53Z" fill="#a16207"/>
+              <path d="M30 57q0-20 20-20t20 20q0 19-20 20T30 57Z" fill="#fcd34d"/>
+              <circle cx="42" cy="57" r="3" fill="#292524"/><circle cx="58" cy="57" r="3" fill="#292524"/>
+              <ellipse cx="50" cy="67" rx="8" ry="6" fill="#fff7ed"/>
+            </g>`,
+            `<g stroke="#164e63" stroke-width="4" stroke-linejoin="round">
+              <path d="M22 52 28 30l15 10 7-22 10 22 15-10 3 24q-2 27-28 31-26-4-28-33Z" fill="#38bdf8"/>
+              <path d="M27 50 13 38l4 24m56-12 14-12-4 24" fill="#7dd3fc"/>
+              <path d="m39 34-2-15 13 12m13 3 2-15-13 12" fill="#bae6fd"/>
+              <circle cx="41" cy="55" r="3" fill="#0f172a"/><circle cx="59" cy="55" r="3" fill="#0f172a"/>
+              <path d="m43 66 7-5 7 5-7 5Z" fill="#fbbf24"/>
+            </g>`
+            ];
+          }
+          return `<svg viewBox="0 0 100 100">${bgGrad}${characterIcons[id]}</svg>`;
+        }
 
         if (theme === "wagara") {
           const patterns = [

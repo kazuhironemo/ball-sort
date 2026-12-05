@@ -144,6 +144,12 @@
       white-space: nowrap;
     }
 
+    #theme-bar .seg-btn {
+      font-size: 11px;
+      padding-left: 0;
+      padding-right: 0;
+    }
+
     .seg-btn.active {
       background: rgba(56, 189, 248, 0.22);
       color: #ffffff;
