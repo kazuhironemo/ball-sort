@@ -331,6 +331,7 @@
 
       // ドラッグ操作用
       let pointerDownTube = null;
+      let activePointerId = null;
       let pointerStartX = 0;
       let pointerStartY = 0;
       let isDragging = false;
@@ -495,22 +496,22 @@
         const totalTubes = tubes.length;
         const perRow = Math.ceil(totalTubes / 2); // 10色->6, 12色->7, 14色->8
         const boardRect = boardEl.getBoundingClientRect();
-        const availW = Math.max(280, boardRect.width - 12);
-        const availH = Math.max(280, boardRect.height - 16);
+        const availW = Math.max(0, boardRect.width - 12);
+        const availH = Math.max(0, boardRect.height - 26);
 
         const gap = perRow >= 8 ? 4 : perRow === 7 ? 5 : perRow === 6 ? 7 : 9;
         const maxTubeWByWidth = Math.floor((availW - gap * (perRow - 1)) / perRow);
-        const tubeW = Math.max(32, Math.min(54, maxTubeWByWidth));
+        const tubeW = Math.max(1, Math.min(54, maxTubeWByWidth));
 
-        const liftSpace = Math.round(tubeW * 0.72);
-        const rowAvailH = Math.floor((availH - 14) / 2) - liftSpace;
+        const liftSpace = Math.min(Math.round(tubeW * 0.72), Math.floor(availH / 6));
+        const rowAvailH = Math.floor(availH / 2) - liftSpace;
         const idealTubeH = Math.round(tubeW * 3.65);
-        const tubeH = Math.max(132, Math.min(205, rowAvailH, idealTubeH));
+        const tubeH = Math.max(1, Math.min(205, rowAvailH, idealTubeH));
 
         const ballGap = 3;
-        const ballSizeByW = tubeW - 10;
+        const ballSizeByW = Math.max(1, tubeW - 10);
         const ballSizeByH = Math.floor((tubeH - 14 - ballGap * (CAPACITY - 1)) / CAPACITY);
-        const ballSize = Math.max(22, Math.min(ballSizeByW, ballSizeByH));
+        const ballSize = Math.max(1, Math.min(ballSizeByW, ballSizeByH));
 
         boardEl.style.setProperty("--tube-gap", `${gap}px`);
         boardEl.style.setProperty("--tube-w", `${tubeW}px`);
@@ -734,18 +735,20 @@
 
       // ポインターイベント（タップ＆ドラッグ両対応）
       boardEl.addEventListener("pointerdown", (e) => {
-        if (isAnimating) return;
+        if (isAnimating || pointerDownTube !== null || !e.isPrimary) return;
         const idx = getTubeIndexAtPoint(e.clientX, e.clientY);
         if (idx === null) return;
 
         pointerDownTube = idx;
+        activePointerId = e.pointerId;
         pointerStartX = e.clientX;
         pointerStartY = e.clientY;
         isDragging = false;
+        boardEl.setPointerCapture(e.pointerId);
       });
 
       boardEl.addEventListener("pointermove", (e) => {
-        if (pointerDownTube === null || isAnimating) return;
+        if (pointerDownTube === null || e.pointerId !== activePointerId || isAnimating) return;
         const dx = e.clientX - pointerStartX;
         const dy = e.clientY - pointerStartY;
         if (!isDragging && Math.hypot(dx, dy) > 12) {
@@ -770,10 +773,11 @@
       });
 
       function endPointerInteraction(e) {
-        if (pointerDownTube === null) return;
+        if (pointerDownTube === null || e.pointerId !== activePointerId) return;
         const downIdx = pointerDownTube;
         const wasDragging = isDragging;
         pointerDownTube = null;
+        activePointerId = null;
         isDragging = false;
         hoveredDragTube = null;
 
@@ -790,11 +794,20 @@
       }
 
       boardEl.addEventListener("pointerup", endPointerInteraction);
-      boardEl.addEventListener("pointercancel", () => {
+      function cancelPointerInteraction(e) {
+        if (pointerDownTube === null || (e && e.pointerId !== undefined && e.pointerId !== activePointerId)) return;
         pointerDownTube = null;
+        activePointerId = null;
         isDragging = false;
         hoveredDragTube = null;
         renderBoard();
+      }
+
+      boardEl.addEventListener("pointercancel", cancelPointerInteraction);
+      boardEl.addEventListener("lostpointercapture", cancelPointerInteraction);
+      window.addEventListener("blur", cancelPointerInteraction);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) cancelPointerInteraction();
       });
 
       // 新規ゲーム開始
@@ -941,6 +954,11 @@
       window.addEventListener("resize", () => {
         renderBoard();
       });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", () => {
+          renderBoard();
+        });
+      }
 
       // 初期起動
       startNewGame(10);
