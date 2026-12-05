@@ -236,12 +236,6 @@
         inset 0 -8px 14px rgba(0, 0, 0, 0.35);
     }
 
-    .tube-slot.drag-target .tube-glass {
-      border-color: #fbbf24;
-      box-shadow: 0 0 18px rgba(251, 191, 36, 0.55);
-      transform: scale(1.04);
-    }
-
     .tube-slot.completed .tube-glass {
       border-color: #34d399;
       box-shadow:

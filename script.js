@@ -329,14 +329,6 @@
       let isAnimating = false;
       let soundEnabled = true;
 
-      // ドラッグ操作用
-      let pointerDownTube = null;
-      let activePointerId = null;
-      let pointerStartX = 0;
-      let pointerStartY = 0;
-      let isDragging = false;
-      let hoveredDragTube = null;
-
       // DOM要素
       const boardEl = document.getElementById("board");
       const rowTopEl = document.getElementById("row-top");
@@ -536,7 +528,6 @@
           slot.dataset.index = idx;
 
           if (selectedTube === idx) slot.classList.add("selected");
-          if (hoveredDragTube === idx) slot.classList.add("drag-target");
           if (isTubeCompleted(tube)) slot.classList.add("completed");
 
           const glass = document.createElement("div");
@@ -606,8 +597,6 @@
 
         isAnimating = true;
         selectedTube = null;
-        hoveredDragTube = null;
-
         // アニメーション用クローン生成
         const clones = [];
         if (toGlassRect && movingEls.length === moveCount) {
@@ -716,98 +705,34 @@
       // 座標から試験管インデックスを取得
       function getTubeIndexAtPoint(clientX, clientY) {
         const slots = boardEl.querySelectorAll(".tube-slot");
+        let closestIndex = null;
+        let closestDistance = Infinity;
         for (const slot of slots) {
           const rect = slot.getBoundingClientRect();
-          // 指操作向けに少し広めのヒット判定
-          const padX = 4;
-          const padY = 14;
+          const padX = Math.min(12, rect.width * 0.3);
+          const padY = 22;
           if (
             clientX >= rect.left - padX &&
             clientX <= rect.right + padX &&
             clientY >= rect.top - padY &&
             clientY <= rect.bottom + padY
           ) {
-            return Number(slot.dataset.index);
+            const centerX = rect.left + rect.width / 2;
+            const distance = Math.abs(clientX - centerX);
+            if (distance < closestDistance) {
+              closestDistance = distance;
+              closestIndex = Number(slot.dataset.index);
+            }
           }
         }
-        return null;
+        return closestIndex;
       }
 
-      // ポインターイベント（タップ＆ドラッグ両対応）
+      // タップで試験管を選択し、移動先をタップして移動
       boardEl.addEventListener("pointerdown", (e) => {
-        if (isAnimating || pointerDownTube !== null || !e.isPrimary) return;
+        if (isAnimating || !e.isPrimary || e.button !== 0) return;
         const idx = getTubeIndexAtPoint(e.clientX, e.clientY);
-        if (idx === null) return;
-
-        pointerDownTube = idx;
-        activePointerId = e.pointerId;
-        pointerStartX = e.clientX;
-        pointerStartY = e.clientY;
-        isDragging = false;
-        boardEl.setPointerCapture(e.pointerId);
-      });
-
-      boardEl.addEventListener("pointermove", (e) => {
-        if (pointerDownTube === null || e.pointerId !== activePointerId || isAnimating) return;
-        const dx = e.clientX - pointerStartX;
-        const dy = e.clientY - pointerStartY;
-        if (!isDragging && Math.hypot(dx, dy) > 12) {
-          isDragging = true;
-          if (tubes[pointerDownTube].length > 0 && selectedTube !== pointerDownTube) {
-            selectedTube = pointerDownTube;
-            playTone("select");
-            renderBoard();
-          }
-        }
-
-        if (isDragging && selectedTube !== null) {
-          const overIdx = getTubeIndexAtPoint(e.clientX, e.clientY);
-          const nextHover = overIdx !== null && overIdx !== selectedTube && canMove(selectedTube, overIdx)
-            ? overIdx
-            : null;
-          if (hoveredDragTube !== nextHover) {
-            hoveredDragTube = nextHover;
-            renderBoard();
-          }
-        }
-      });
-
-      function endPointerInteraction(e) {
-        if (pointerDownTube === null || e.pointerId !== activePointerId) return;
-        const downIdx = pointerDownTube;
-        const wasDragging = isDragging;
-        pointerDownTube = null;
-        activePointerId = null;
-        isDragging = false;
-        hoveredDragTube = null;
-
-        if (wasDragging) {
-          const dropIdx = getTubeIndexAtPoint(e.clientX, e.clientY);
-          if (selectedTube !== null && dropIdx !== null && dropIdx !== selectedTube) {
-            executeMove(selectedTube, dropIdx);
-          } else {
-            renderBoard();
-          }
-        } else {
-          handleTubeTap(downIdx);
-        }
-      }
-
-      boardEl.addEventListener("pointerup", endPointerInteraction);
-      function cancelPointerInteraction(e) {
-        if (pointerDownTube === null || (e && e.pointerId !== undefined && e.pointerId !== activePointerId)) return;
-        pointerDownTube = null;
-        activePointerId = null;
-        isDragging = false;
-        hoveredDragTube = null;
-        renderBoard();
-      }
-
-      boardEl.addEventListener("pointercancel", cancelPointerInteraction);
-      boardEl.addEventListener("lostpointercapture", cancelPointerInteraction);
-      window.addEventListener("blur", cancelPointerInteraction);
-      document.addEventListener("visibilitychange", () => {
-        if (document.hidden) cancelPointerInteraction();
+        if (idx !== null) handleTubeTap(idx);
       });
 
       // 新規ゲーム開始
@@ -817,7 +742,6 @@
         initialTubes = tubes.map(t => [...t]);
         history = [];
         selectedTube = null;
-        hoveredDragTube = null;
         moves = 0;
         isAnimating = false;
         winModal.classList.remove("show");
