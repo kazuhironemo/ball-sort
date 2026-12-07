@@ -24,6 +24,13 @@
       const CHARACTER_EMOJIS = ["🦊", "🦉", "🐧", "🐱", "🐸", "🐰", "🦁", "🐢", "🐙", "🦌", "🦝", "🐻", "🦔", "🐉"];
       const CHARACTER_COLORS = Array.from({ length: 14 }, (_, id) => `hsl(${Math.round(id * 360 / 14)} 82% 48%)`);
 
+      let customBallImages = [];
+      try {
+        customBallImages = JSON.parse(localStorage.getItem("ball-sort-custom-images") || "[]");
+      } catch (_) {
+        customBallImages = [];
+      }
+
       function getBallSVG(id, theme) {
         const c = PALETTE[id % PALETTE.length];
         const gradId = `g-${theme}-${id}`;
@@ -37,6 +44,15 @@
           </defs>
           <circle cx="50" cy="50" r="50" fill="url(#${gradId})"/>
         `;
+
+        if (theme === "custom") {
+          const image = customBallImages[id];
+          if (image) {
+            return `<img src="${image}" alt="ボール ${id + 1}" draggable="false">`;
+          }
+          return `<svg viewBox="0 0 100 100">${bgGrad}<text x="50" y="62" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="44" fill="#fff">${id + 1}</text></svg>`;
+        }
+
         const colorMark = `
           <g>
             <circle cx="50" cy="50" r="30" fill="#0f172a" fill-opacity="0.78" stroke="#fff" stroke-width="3"/>
@@ -46,7 +62,11 @@
         `;
 
         if (theme === "characters") {
-          return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="${CHARACTER_COLORS[id]}"/><text x="50" y="78" text-anchor="middle" font-size="78" font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif">${CHARACTER_EMOJIS[id]}</text></svg>`;
+          return `<svg viewBox="0 0 100 100">
+            <text x="50" y="67" text-anchor="middle"
+              font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif"
+              font-size="58">${CHARACTER_EMOJIS[id % CHARACTER_EMOJIS.length]}</text>
+          </svg>`;
         }
 
         if (theme === "wagara") {
@@ -333,8 +353,8 @@
       }
 
       // ゲーム状態
-      let colorCount = 10;
-      let currentTheme = "wagara";
+      let colorCount = 12;
+      let currentTheme = "characters";
       let tubes = [];
       let initialTubes = [];
       let history = [];
@@ -505,27 +525,33 @@
         const availW = Math.max(0, boardRect.width - 12);
         const availH = Math.max(0, boardRect.height - 26);
 
-        const gap = perRow >= 8 ? 4 : perRow === 7 ? 5 : perRow === 6 ? 7 : 9;
+        const gap = perRow >= 8 ? 0 : perRow === 7 ? 1 : perRow === 6 ? 2 : 3;
         const maxTubeWByWidth = Math.floor((availW - gap * (perRow - 1)) / perRow);
-        const tubeW = Math.max(1, Math.min(54, maxTubeWByWidth));
+        const tubeW = Math.max(1, Math.min(68, maxTubeWByWidth));
 
-        const liftSpace = Math.min(Math.round(tubeW * 0.72), Math.floor(availH / 6));
-        const rowAvailH = Math.floor(availH / 2) - liftSpace;
-        const idealTubeH = Math.round(tubeW * 3.65);
-        const tubeH = Math.max(1, Math.min(205, rowAvailH, idealTubeH));
-
-        const ballGap = 3;
-        const ballSizeByW = Math.max(1, tubeW - 10);
-        const ballSizeByH = Math.floor((tubeH - 14 - ballGap * (CAPACITY - 1)) / CAPACITY);
+        const ballGap = 2;
+        const ballSizeByW = Math.max(1, tubeW - 6);
+        const idealTubeH = Math.round(tubeW * 4.2);
+        const rowGap = Math.max(12, Math.min(38, Math.round(availH * 0.06)));
+        const preliminaryTubeH = Math.max(1, Math.min(250, Math.floor((availH - rowGap) / 2), idealTubeH));
+        const ballSizeByH = Math.floor((preliminaryTubeH - 12 - ballGap * (CAPACITY - 1)) / CAPACITY);
         const ballSize = Math.max(1, Math.min(ballSizeByW, ballSizeByH));
+
+        const liftSpace = Math.max(Math.round(tubeW * 0.72), ballSize + 20);
+        const rowAvailH = Math.floor((availH - rowGap) / 2) - liftSpace;
+        const tubeH = Math.max(1, Math.min(250, rowAvailH, idealTubeH));
+
+        const ballSizeByHFinal = Math.floor((tubeH - 12 - ballGap * (CAPACITY - 1)) / CAPACITY);
+        const finalBallSize = Math.max(1, Math.min(ballSizeByW, ballSizeByHFinal));
 
         boardEl.style.setProperty("--tube-gap", `${gap}px`);
         boardEl.style.setProperty("--tube-w", `${tubeW}px`);
         boardEl.style.setProperty("--tube-h", `${tubeH}px`);
-        boardEl.style.setProperty("--ball-size", `${ballSize}px`);
+        boardEl.style.setProperty("--ball-size", `${finalBallSize}px`);
         boardEl.style.setProperty("--ball-gap", `${ballGap}px`);
         boardEl.style.setProperty("--lift-space", `${liftSpace}px`);
-        boardEl.style.setProperty("--lift-offset", `-${liftSpace - 4}px`);
+        boardEl.style.setProperty("--lift-offset", `-${liftSpace}px`);
+        boardEl.style.setProperty("--row-gap", `${rowGap}px`);
       }
 
       // 盤面描画
@@ -547,13 +573,10 @@
           const glass = document.createElement("div");
           glass.className = "tube-glass";
 
-          const runCount = selectedTube === idx ? getTopRunCount(tube) : 0;
-          const liftStartIdx = tube.length - runCount;
-
           tube.forEach((colorId, ballIdx) => {
             const ball = document.createElement("div");
             ball.className = "ball";
-            if (selectedTube === idx && ballIdx >= liftStartIdx) {
+            if (selectedTube === idx && ballIdx === tube.length - 1) {
               ball.classList.add("lifted");
             }
             ball.innerHTML = getBallSVG(colorId, currentTheme);
@@ -606,6 +629,8 @@
 
         const toGlass = toSlot ? toSlot.querySelector(".tube-glass") : null;
         const toGlassRect = toGlass ? toGlass.getBoundingClientRect() : null;
+        const fromGlass = fromSlot ? fromSlot.querySelector(".tube-glass") : null;
+        const fromGlassRect = fromGlass ? fromGlass.getBoundingClientRect() : null;
         const ballSize = parseFloat(getComputedStyle(boardEl).getPropertyValue("--ball-size")) || 36;
         const ballGap = parseFloat(getComputedStyle(boardEl).getPropertyValue("--ball-gap")) || 3;
 
@@ -633,10 +658,37 @@
           });
 
           requestAnimationFrame(() => {
-            clones.forEach(({ clone, targetLeft, targetTop }) => {
+            clones.forEach(({ clone, targetLeft, targetTop }, index) => {
               const startLeft = parseFloat(clone.style.left);
               const startTop = parseFloat(clone.style.top);
-              clone.style.transform = `translate3d(${targetLeft - startLeft}px, ${targetTop - startTop}px, 0)`;
+              const dx = targetLeft - startLeft;
+              const dy = targetTop - startTop;
+              const liftTop = fromGlassRect
+                ? fromGlassRect.top - ballSize - 18
+                : startTop - ballSize - 18;
+              const liftDy = liftTop - startTop;
+              const arc = Math.max(42, Math.min(110, Math.abs(dx) * 0.28));
+              const direction = dx >= 0 ? 1 : -1;
+              const liftDelay = (clones.length - 1 - index) * 320;
+              if (!clone.animate) {
+                clone.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+                return;
+              }
+
+              clone.animate([
+                { transform: "translate3d(0, 0, 0) scale(1) rotate(0deg)", offset: 0 },
+                { transform: `translate3d(0, ${liftDy}px, 0) scale(1.12) rotate(${-4 * direction}deg)`, offset: 0.34 },
+                { transform: `translate3d(0, ${liftDy}px, 0) scale(1.12) rotate(0deg)`, offset: 0.48 },
+                { transform: `translate3d(${dx * 0.4}px, ${liftDy + (dy - liftDy) * 0.35 - arc}px, 0) scale(1.1) rotate(${6 * direction}deg)`, offset: 0.68 },
+                { transform: `translate3d(${dx * 0.86}px, ${liftDy + (dy - liftDy) * 0.82}px, 0) scale(.94) rotate(${-3 * direction}deg)`, offset: 0.88 },
+                { transform: `translate3d(${dx}px, ${dy - 7}px, 0) scale(1.08) rotate(0deg)`, offset: 0.96 },
+                { transform: `translate3d(${dx}px, ${dy}px, 0) scale(1) rotate(0deg)`, offset: 1 }
+              ], {
+                duration: 760,
+                delay: liftDelay,
+                easing: "cubic-bezier(0.22, 0.75, 0.32, 1)",
+                fill: "forwards"
+              });
             });
           });
         }
@@ -664,7 +716,7 @@
               startConfetti();
             }, 180);
           }
-        }, clones.length > 0 ? 150 : 40);
+        }, clones.length > 0 ? 950 + (clones.length - 1) * 320 : 40);
       }
 
       function triggerInvalidFeedback(idx) {
@@ -820,6 +872,12 @@
       document.getElementById("theme-bar").addEventListener("click", (e) => {
         const btn = e.target.closest(".seg-btn");
         if (!btn) return;
+
+        if (btn.id === "custom-theme-btn") {
+          document.getElementById("custom-ball-images").click();
+          return;
+        }
+
         const nextTheme = btn.dataset.theme;
         if (nextTheme === currentTheme) return;
 
@@ -829,6 +887,36 @@
         playTone("select");
         haptic(10);
         renderBoard();
+      });
+
+      document.getElementById("custom-ball-images").addEventListener("change", async (e) => {
+        const files = Array.from(e.target.files).slice(0, 14);
+        if (!files.length) return;
+
+        const readFile = file => new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+
+        try {
+          customBallImages = await Promise.all(files.map(readFile));
+          try {
+            localStorage.setItem("ball-sort-custom-images", JSON.stringify(customBallImages));
+          } catch (_) {}
+
+          currentTheme = "custom";
+          document.querySelectorAll("#theme-bar .seg-btn").forEach(b => b.classList.remove("active"));
+          document.getElementById("custom-theme-btn").classList.add("active");
+          playTone("select");
+          haptic(12);
+          renderBoard();
+        } catch (_) {
+          alert("画像の読み込みに失敗しました。別の画像形式でお試しください。");
+        } finally {
+          e.target.value = "";
+        }
       });
 
       // 効果音ミュート切替
@@ -900,5 +988,5 @@
       }
 
       // 初期起動
-      startNewGame(10);
+      startNewGame(12);
     })();
