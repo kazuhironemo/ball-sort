@@ -646,7 +646,7 @@
         const ballSize = parseFloat(getComputedStyle(boardEl).getPropertyValue("--ball-size")) || 36;
         const ballGap = parseFloat(getComputedStyle(boardEl).getPropertyValue("--ball-gap")) || 3;
         const animationDuration = 520;
-        const animationInterval = 90;
+        const animationInterval = 30;
 
         isAnimating = true;
         selectedTube = null;
@@ -700,7 +700,7 @@
 
               clone.animate([
                 { transform: "translate3d(0, 0, 0) scale(1) rotate(0deg)", offset: 0 },
-                { transform: `translate3d(0, ${transitDy}px, 0)`, offset: 0.25 },
+                { transform: `translate3d(0, ${transitDy}px, 0)`, offset: 0.19 },
                 { transform: `translate3d(${dx}px, ${transitDy}px, 0)`, offset: 0.68 },
                 { transform: `translate3d(${dx}px, ${dy}px, 0)`, offset: 1 }
               ], {

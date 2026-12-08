@@ -312,7 +312,7 @@
 
     /* 選択した試験管の一番上のボール */
     .ball.lifted {
-      animation: liftBall 0.42s cubic-bezier(0.2, 1.35, 0.4, 1) forwards;
+      animation: liftBall 0.1s cubic-bezier(0.2, 1.35, 0.4, 1) forwards;
       z-index: 20;
       box-shadow:
         inset -3px -4px 7px rgba(0, 0, 0, 0.45),
