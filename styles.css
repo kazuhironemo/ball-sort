@@ -312,18 +312,14 @@
 
     /* 選択した試験管の一番上のボール */
     .ball.lifted {
-      animation: liftBall 0.1s cubic-bezier(0.2, 1.35, 0.4, 1) forwards;
+      animation: none;
+      transition: none;
+      transform: translateY(var(--lift-offset, -34px)) scale(1.06);
       z-index: 20;
       box-shadow:
         inset -3px -4px 7px rgba(0, 0, 0, 0.45),
         inset 2px 3px 5px rgba(255, 255, 255, 0.5),
         0 8px 14px rgba(0, 0, 0, 0.55);
-    }
-
-    @keyframes liftBall {
-      0% { transform: translateY(0) scale(1) rotate(0deg); }
-      55% { transform: translateY(var(--lift-offset, -34px)) scale(1.12) rotate(-5deg); }
-      100% { transform: translateY(var(--lift-offset, -34px)) scale(1.06) rotate(0deg); }
     }
 
     /* 飛行アニメーション用ボール */
