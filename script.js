@@ -556,6 +556,40 @@
         boardEl.style.setProperty("--row-gap", `${rowGap}px`);
       }
 
+      function positionLiftedBall(glass, ball) {
+        const tubeRimTop = glass.getBoundingClientRect().top - 5;
+        const ballRect = ball.getBoundingClientRect();
+        const scaleOffset = ballRect.height * 0.03;
+        const liftOffset = tubeRimTop - 5 - ballRect.bottom - scaleOffset;
+        ball.style.setProperty("--lift-offset", `${liftOffset}px`);
+        ball.classList.add("lifted");
+      }
+
+      function updateTubeSelection(previousIndex, nextIndex) {
+        if (previousIndex !== null) {
+          const previousSlot = boardEl.querySelector(`.tube-slot[data-index="${previousIndex}"]`);
+          if (previousSlot) {
+            previousSlot.classList.remove("selected");
+            const previousBall = previousSlot.querySelector(".ball.lifted");
+            if (previousBall) {
+              previousBall.classList.remove("lifted");
+              previousBall.style.removeProperty("--lift-offset");
+            }
+          }
+        }
+
+        if (nextIndex === null) return;
+        const nextSlot = boardEl.querySelector(`.tube-slot[data-index="${nextIndex}"]`);
+        if (!nextSlot) return;
+
+        nextSlot.classList.add("selected");
+        const glass = nextSlot.querySelector(".tube-glass");
+        const balls = nextSlot.querySelectorAll(".ball");
+        if (glass && balls.length > 0) {
+          positionLiftedBall(glass, balls[balls.length - 1]);
+        }
+      }
+
       // 盤面描画
       function renderBoard() {
         updateResponsiveMetrics();
@@ -594,12 +628,7 @@
           }
 
           if (liftedBall) {
-            const tubeRimTop = glass.getBoundingClientRect().top - 5;
-            const ballRect = liftedBall.getBoundingClientRect();
-            const scaleOffset = ballRect.height * 0.03;
-            const liftOffset = tubeRimTop - 5 - ballRect.bottom - scaleOffset;
-            liftedBall.style.setProperty("--lift-offset", `${liftOffset}px`);
-            liftedBall.classList.add("lifted");
+            positionLiftedBall(glass, liftedBall);
           }
         });
 
@@ -752,8 +781,6 @@
 
       // 試験管タップ処理
       function handleTubeTap(idx) {
-        getAudioContext();
-
         if (isAnimating) {
           if (tubes[idx].length === 0) {
             triggerInvalidFeedback(idx);
@@ -773,18 +800,19 @@
             return;
           }
           selectedTube = idx;
+          updateTubeSelection(null, selectedTube);
           playTone("select");
           haptic(10);
-          renderBoard();
           return;
         }
 
         if (selectedTube === idx) {
           // 同じ試験管をタップで解除
+          const previousTube = selectedTube;
           selectedTube = null;
+          updateTubeSelection(previousTube, selectedTube);
           playTone("drop");
           haptic(8);
-          renderBoard();
           return;
         }
 
@@ -792,10 +820,11 @@
           executeMove(selectedTube, idx);
         } else if (tubes[idx].length > 0) {
           // 置けない別の試験管をタップした場合は選択を切り替え
+          const previousTube = selectedTube;
           selectedTube = idx;
+          updateTubeSelection(previousTube, selectedTube);
           playTone("select");
           haptic(10);
-          renderBoard();
         } else {
           triggerInvalidFeedback(idx);
         }
@@ -830,7 +859,8 @@
       // タップで試験管を選択し、移動先をタップして移動
       boardEl.addEventListener("pointerdown", (e) => {
         if (!e.isPrimary || e.button !== 0) return;
-        const idx = getTubeIndexAtPoint(e.clientX, e.clientY);
+        const slot = e.target.closest(".tube-slot");
+        const idx = slot ? Number(slot.dataset.index) : getTubeIndexAtPoint(e.clientX, e.clientY);
         if (idx !== null) handleTubeTap(idx);
       });
 
