@@ -105,16 +105,40 @@
       cursor: pointer;
     }
 
+    .settings-btn {
+      width: 38px;
+      height: 38px;
+      flex: 0 0 auto;
+      border-radius: 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
+      font-size: 21px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
     .sound-btn:active {
       transform: scale(0.92);
       background: rgba(255, 255, 255, 0.14);
     }
 
-    /* 色数・テーマ切り替えバー */
-    .selector-group {
+    .settings-btn:active {
+      transform: scale(0.92);
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .top-actions {
       display: flex;
-      flex-direction: column;
-      gap: 5px;
+      gap: 8px;
+      padding: 0 4px;
+    }
+
+    .top-actions .action-btn {
+      height: 40px;
+      flex: 1;
     }
 
     .seg-row {
@@ -321,16 +345,6 @@
       100% { box-shadow: 0 0 24px var(--accent-glow), inset 0 -8px 14px rgba(0, 0, 0, 0.35); }
     }
 
-    /* 下部親指アクションバー */
-    .footer-controls {
-      display: none;
-      flex: 0 0 auto;
-      grid-template-columns: 1fr 1fr 1.15fr;
-      gap: 8px;
-      padding-top: 4px;
-      z-index: 10;
-    }
-
     .action-btn {
       height: 48px;
       border-radius: 14px;
@@ -366,6 +380,76 @@
 
     .action-btn.primary:active {
       background: linear-gradient(135deg, #0369a1, #1d4ed8);
+    }
+
+    .settings-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      flex-direction: column;
+      gap: 24px;
+      overflow-y: auto;
+      padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      background: linear-gradient(170deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+    }
+
+    .settings-screen.open {
+      display: flex;
+    }
+
+    .settings-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 2px 4px;
+    }
+
+    .settings-header h2 {
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .settings-close {
+      min-height: 40px;
+      padding: 0 14px;
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      background: var(--panel-bg);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .settings-content {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .settings-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .settings-section h3 {
+      font-size: 15px;
+      color: var(--text-sub);
+    }
+
+    #theme-bar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    #theme-bar .seg-btn {
+      min-height: 44px;
     }
 
     /* クリアモーダル */

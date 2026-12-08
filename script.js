@@ -370,13 +370,15 @@
       const moveCountEl = document.getElementById("move-count");
       const btnUndo = document.getElementById("btn-undo");
       const btnRestart = document.getElementById("btn-restart");
-      const btnNew = document.getElementById("btn-new");
       const winModal = document.getElementById("win-modal");
       const finalMovesEl = document.getElementById("final-moves");
       const btnNextStage = document.getElementById("btn-next-stage");
       const soundToggleBtn = document.getElementById("sound-toggle");
       const soundIconOn = document.getElementById("sound-icon-on");
       const soundIconOff = document.getElementById("sound-icon-off");
+      const settingsScreen = document.getElementById("settings-screen");
+      const settingsOpenBtn = document.getElementById("settings-open");
+      const settingsCloseBtn = document.getElementById("settings-close");
 
       // Web Audio API 効果音エンジン
       let audioCtx = null;
@@ -566,6 +568,7 @@
           const slot = document.createElement("div");
           slot.className = "tube-slot";
           slot.dataset.index = idx;
+          let liftedBall = null;
 
           if (selectedTube === idx) slot.classList.add("selected");
           if (isTubeCompleted(tube)) slot.classList.add("completed");
@@ -577,7 +580,7 @@
             const ball = document.createElement("div");
             ball.className = "ball";
             if (selectedTube === idx && ballIdx === tube.length - 1) {
-              ball.classList.add("lifted");
+              liftedBall = ball;
             }
             ball.innerHTML = getBallSVG(colorId, currentTheme);
             glass.appendChild(ball);
@@ -588,6 +591,15 @@
             rowTopEl.appendChild(slot);
           } else {
             rowBottomEl.appendChild(slot);
+          }
+
+          if (liftedBall) {
+            const tubeRimTop = glass.getBoundingClientRect().top - 5;
+            const ballRect = liftedBall.getBoundingClientRect();
+            const scaleOffset = ballRect.height * 0.03;
+            const liftOffset = tubeRimTop - 5 - ballRect.bottom - scaleOffset;
+            liftedBall.style.setProperty("--lift-offset", `${liftOffset}px`);
+            liftedBall.classList.add("lifted");
           }
         });
 
@@ -633,6 +645,8 @@
         const fromGlassRect = fromGlass ? fromGlass.getBoundingClientRect() : null;
         const ballSize = parseFloat(getComputedStyle(boardEl).getPropertyValue("--ball-size")) || 36;
         const ballGap = parseFloat(getComputedStyle(boardEl).getPropertyValue("--ball-gap")) || 3;
+        const animationDuration = 760;
+        const animationInterval = 120;
 
         isAnimating = true;
         selectedTube = null;
@@ -651,7 +665,7 @@
             document.body.appendChild(clone);
             el.style.visibility = "hidden";
 
-            const targetSlotIdx = dst.length + i;
+            const targetSlotIdx = dst.length + moveCount - 1 - i;
             const targetLeft = toGlassRect.left + (toGlassRect.width - ballSize) / 2;
             const targetTop = toGlassRect.bottom - 7 - ballSize - targetSlotIdx * (ballSize + ballGap);
             clones.push({ clone, targetLeft, targetTop });
@@ -663,28 +677,34 @@
               const startTop = parseFloat(clone.style.top);
               const dx = targetLeft - startLeft;
               const dy = targetTop - startTop;
-              const liftTop = fromGlassRect
-                ? fromGlassRect.top - ballSize - 18
-                : startTop - ballSize - 18;
-              const liftDy = liftTop - startTop;
-              const arc = Math.max(42, Math.min(110, Math.abs(dx) * 0.28));
-              const direction = dx >= 0 ? 1 : -1;
-              const liftDelay = (clones.length - 1 - index) * 320;
+              const transitTop = Math.min(
+                fromGlassRect ? fromGlassRect.top : startTop,
+                toGlassRect.top
+              ) - ballSize - 18;
+              const transitDy = transitTop - startTop;
+              const liftDelay = (moveCount - 1 - index) * animationInterval;
               if (!clone.animate) {
-                clone.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+                const stages = [
+                  { delay: 0, duration: 180, transform: `translate3d(0, ${transitDy}px, 0)` },
+                  { delay: 180, duration: 360, transform: `translate3d(${dx}px, ${transitDy}px, 0)` },
+                  { delay: 540, duration: 220, transform: `translate3d(${dx}px, ${dy}px, 0)` }
+                ];
+                stages.forEach(stage => {
+                  setTimeout(() => {
+                    clone.style.transition = `transform ${stage.duration}ms ease-in-out`;
+                    clone.style.transform = stage.transform;
+                  }, liftDelay + stage.delay);
+                });
                 return;
               }
 
               clone.animate([
                 { transform: "translate3d(0, 0, 0) scale(1) rotate(0deg)", offset: 0 },
-                { transform: `translate3d(0, ${liftDy}px, 0) scale(1.12) rotate(${-4 * direction}deg)`, offset: 0.34 },
-                { transform: `translate3d(0, ${liftDy}px, 0) scale(1.12) rotate(0deg)`, offset: 0.48 },
-                { transform: `translate3d(${dx * 0.4}px, ${liftDy + (dy - liftDy) * 0.35 - arc}px, 0) scale(1.1) rotate(${6 * direction}deg)`, offset: 0.68 },
-                { transform: `translate3d(${dx * 0.86}px, ${liftDy + (dy - liftDy) * 0.82}px, 0) scale(.94) rotate(${-3 * direction}deg)`, offset: 0.88 },
-                { transform: `translate3d(${dx}px, ${dy - 7}px, 0) scale(1.08) rotate(0deg)`, offset: 0.96 },
-                { transform: `translate3d(${dx}px, ${dy}px, 0) scale(1) rotate(0deg)`, offset: 1 }
+                { transform: `translate3d(0, ${transitDy}px, 0)`, offset: 0.25 },
+                { transform: `translate3d(${dx}px, ${transitDy}px, 0)`, offset: 0.68 },
+                { transform: `translate3d(${dx}px, ${dy}px, 0)`, offset: 1 }
               ], {
-                duration: 760,
+                duration: animationDuration,
                 delay: liftDelay,
                 easing: "cubic-bezier(0.22, 0.75, 0.32, 1)",
                 fill: "forwards"
@@ -716,7 +736,7 @@
               startConfetti();
             }, 180);
           }
-        }, clones.length > 0 ? 950 + (clones.length - 1) * 320 : 40);
+        }, clones.length > 0 ? animationDuration + 200 + (clones.length - 1) * animationInterval : 40);
       }
 
       function triggerInvalidFeedback(idx) {
@@ -732,8 +752,20 @@
 
       // 試験管タップ処理
       function handleTubeTap(idx) {
-        if (isAnimating) return;
         getAudioContext();
+
+        if (isAnimating) {
+          if (tubes[idx].length === 0) {
+            triggerInvalidFeedback(idx);
+            return;
+          }
+
+          selectedTube = selectedTube === idx ? null : idx;
+          playTone(selectedTube === null ? "drop" : "select");
+          haptic(10);
+          renderBoard();
+          return;
+        }
 
         if (selectedTube === null) {
           if (tubes[idx].length === 0) {
@@ -797,7 +829,7 @@
 
       // タップで試験管を選択し、移動先をタップして移動
       boardEl.addEventListener("pointerdown", (e) => {
-        if (isAnimating || !e.isPrimary || e.button !== 0) return;
+        if (!e.isPrimary || e.button !== 0) return;
         const idx = getTubeIndexAtPoint(e.clientX, e.clientY);
         if (idx !== null) handleTubeTap(idx);
       });
@@ -841,17 +873,25 @@
         renderBoard();
       });
 
-      // 新しい問題
-      btnNew.addEventListener("click", () => {
-        if (isAnimating) return;
-        playTone("select");
-        haptic(15);
-        startNewGame(colorCount);
-      });
-
       btnNextStage.addEventListener("click", () => {
         playTone("select");
         startNewGame(colorCount);
+      });
+
+      settingsOpenBtn.addEventListener("click", () => {
+        settingsScreen.classList.add("open");
+        settingsScreen.setAttribute("aria-hidden", "false");
+      });
+
+      settingsCloseBtn.addEventListener("click", () => {
+        settingsScreen.classList.remove("open");
+        settingsScreen.setAttribute("aria-hidden", "true");
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && settingsScreen.classList.contains("open")) {
+          settingsCloseBtn.click();
+        }
       });
 
       // 色数切り替え

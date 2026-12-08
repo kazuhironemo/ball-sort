@@ -21,6 +21,7 @@
         <div class="move-badge">
           手数 <span id="move-count">0</span>
         </div>
+        <button class="settings-btn" id="settings-open" aria-label="設定を開く">⚙</button>
         <button class="sound-btn" id="sound-toggle" aria-label="効果音切替">
           <svg id="sound-icon-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -34,24 +35,21 @@
           </svg>
         </button>
       </div>
-
-      <div class="selector-group">
-        <!-- 色数切り替え（10・12・14色） -->
-        <div class="seg-row" id="color-count-bar">
-          <button class="seg-btn" data-colors="10">10色（12本）</button>
-          <button class="seg-btn active" data-colors="12">12色（14本）</button>
-          <button class="seg-btn" data-colors="14">14色（16本）</button>
-        </div>
-        <!-- デザインテーマ切り替え -->
-        <div class="seg-row" id="theme-bar">
-          <button class="seg-btn" data-theme="wagara">和柄</button>
-          <button class="seg-btn" data-theme="celestial">天体</button>
-          <button class="seg-btn" data-theme="billiard">ビリヤード</button>
-          <button class="seg-btn" data-theme="gem">宝石カット</button>
-          <button class="seg-btn active" data-theme="characters">動物</button>
-          <button class="seg-btn" id="custom-theme-btn" data-theme="custom">マイ画像</button>
-          <input id="custom-ball-images" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" multiple hidden />
-        </div>
+      <div class="top-actions">
+        <button class="action-btn" id="btn-undo" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 14 4 9l5-5"></path>
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"></path>
+          </svg>
+          1手戻す
+        </button>
+        <button class="action-btn" id="btn-restart">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          最初に戻る
+        </button>
       </div>
     </header>
 
@@ -61,29 +59,34 @@
       <div class="tube-row" id="row-bottom"></div>
     </main>
 
-    <!-- 下部親指コントロール -->
-    <footer class="footer-controls">
-      <button class="action-btn" id="btn-undo" disabled>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 14 4 9l5-5"></path>
-          <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"></path>
-        </svg>
-        1手戻す
-      </button>
-      <button class="action-btn" id="btn-restart">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-          <path d="M3 3v5h5"></path>
-        </svg>
-        やり直し
-      </button>
-      <button class="action-btn primary" id="btn-new">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="5 3 19 12 5 21 5 3"></polygon>
-        </svg>
-        新しい問題
-      </button>
-    </footer>
+    <section class="settings-screen" id="settings-screen" aria-hidden="true">
+      <div class="settings-header">
+        <h2>設定</h2>
+        <button class="settings-close" id="settings-close">ゲームに戻る</button>
+      </div>
+      <div class="settings-content">
+        <section class="settings-section">
+          <h3>試験管の数</h3>
+          <div class="seg-row" id="color-count-bar">
+            <button class="seg-btn" data-colors="10">12本</button>
+            <button class="seg-btn active" data-colors="12">14本</button>
+            <button class="seg-btn" data-colors="14">16本</button>
+          </div>
+        </section>
+        <section class="settings-section">
+          <h3>表示キャラクター</h3>
+          <div class="seg-row theme-options" id="theme-bar">
+            <button class="seg-btn" data-theme="wagara">和柄</button>
+            <button class="seg-btn" data-theme="celestial">天体</button>
+            <button class="seg-btn" data-theme="billiard">ビリヤード</button>
+            <button class="seg-btn" data-theme="gem">宝石カット</button>
+            <button class="seg-btn active" data-theme="characters">動物</button>
+            <button class="seg-btn" id="custom-theme-btn" data-theme="custom">マイ画像</button>
+            <input id="custom-ball-images" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" multiple hidden />
+          </div>
+        </section>
+      </div>
+    </section>
   </div>
 
   <!-- クリア祝福モーダル -->
