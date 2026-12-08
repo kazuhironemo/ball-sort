@@ -645,7 +645,7 @@
         const fromGlassRect = fromGlass ? fromGlass.getBoundingClientRect() : null;
         const ballSize = parseFloat(getComputedStyle(boardEl).getPropertyValue("--ball-size")) || 36;
         const ballGap = parseFloat(getComputedStyle(boardEl).getPropertyValue("--ball-gap")) || 3;
-        const animationDuration = 520;
+        const animationDuration = 100;
         const animationInterval = 30;
 
         isAnimating = true;
@@ -685,9 +685,9 @@
               const liftDelay = (moveCount - 1 - index) * animationInterval;
               if (!clone.animate) {
                 const stages = [
-                  { delay: 0, duration: 130, transform: `translate3d(0, ${transitDy}px, 0)` },
-                  { delay: 130, duration: 250, transform: `translate3d(${dx}px, ${transitDy}px, 0)` },
-                  { delay: 380, duration: 140, transform: `translate3d(${dx}px, ${dy}px, 0)` }
+                  { delay: 0, duration: 25, transform: `translate3d(0, ${transitDy}px, 0)` },
+                  { delay: 25, duration: 50, transform: `translate3d(${dx}px, ${transitDy}px, 0)` },
+                  { delay: 75, duration: 25, transform: `translate3d(${dx}px, ${dy}px, 0)` }
                 ];
                 stages.forEach(stage => {
                   setTimeout(() => {
@@ -736,7 +736,7 @@
               startConfetti();
             }, 180);
           }
-        }, clones.length > 0 ? animationDuration + 100 + (clones.length - 1) * animationInterval : 40);
+        }, clones.length > 0 ? animationDuration + 50 + (clones.length - 1) * animationInterval : 40);
       }
 
       function triggerInvalidFeedback(idx) {
