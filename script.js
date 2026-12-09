@@ -588,24 +588,24 @@
         const gap = perRow >= 8 ? 0 : perRow === 7 ? 1 : perRow === 6 ? 2 : 3;
         const maxTubeWByWidth = Math.floor((availW - gap * (perRow - 1)) / perRow);
         const maxSlotW = Math.max(1, Math.min(68, maxTubeWByWidth));
-        const tubeW = Math.max(1, maxSlotW - 6);
-        const ballGap = 2;
+        const tubeW = Math.max(1, maxSlotW - 2);
+        const ballGap = 1;
         const rowFreeSpace = Math.max(0, boardRect.width - tubeW * perRow - gap * (perRow - 1));
         const ballCenterSpacing = tubeW + gap + rowFreeSpace / (perRow + 1);
         const ballOverlapAllowance = perRow >= 8 ? 2 : 4;
         const ballSizeByW = Math.max(1, Math.floor(ballCenterSpacing + ballOverlapAllowance));
         const idealTubeH = ballSizeByW * CAPACITY + 12 + ballGap * (CAPACITY - 1);
-        const rowGap = Math.max(12, Math.min(24, Math.round(availH * 0.04)));
+        const rowGap = Math.max(12, Math.min(16, Math.round(availH * 0.04)));
         const preliminaryTubeH = Math.max(1, Math.min(250, Math.floor((availH - rowGap) / 2), idealTubeH));
         const ballSizeByH = Math.floor((preliminaryTubeH - 12 - ballGap * (CAPACITY - 1)) / CAPACITY);
         const ballSize = Math.max(1, Math.min(ballSizeByW, ballSizeByH));
 
         const liftSpace = Math.max(Math.round(tubeW * 0.72), ballSize + 12);
         const rowAvailH = Math.floor((availH - rowGap) / 2) - liftSpace;
-        const tubeH = Math.max(1, Math.min(250, rowAvailH, idealTubeH));
+        const tubeH = Math.max(1, Math.min(251, rowAvailH, idealTubeH));
 
         const ballSizeByHFinal = Math.floor((tubeH - 12 - ballGap * (CAPACITY - 1)) / CAPACITY);
-        const finalBallSize = Math.max(1, Math.min(ballSizeByW, ballSizeByHFinal));
+        const finalBallSize = Math.max(1, Math.min(59, ballSizeByW, ballSizeByHFinal));
 
         boardEl.style.setProperty("--tube-gap", `${gap}px`);
         boardEl.style.setProperty("--tube-w", `${tubeW}px`);
