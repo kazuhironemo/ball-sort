@@ -593,15 +593,15 @@
         const ballCenterSpacing = tubeW + gap;
         const ballOverlapAllowance = perRow === 7 ? 9 : perRow >= 8 ? 2 : 4;
         const ballSizeByW = Math.max(1, Math.floor(ballCenterSpacing + ballOverlapAllowance));
-        const idealTubeH = Math.max(280, ballSizeByW * CAPACITY + 12 + ballGap * (CAPACITY - 1));
-        const rowGap = Math.max(12, Math.min(16, Math.round(availH * 0.04)));
+        const idealTubeH = Math.max(270, ballSizeByW * CAPACITY + 12 + ballGap * (CAPACITY - 1));
+        const rowGap = 0;
         const preliminaryTubeH = Math.max(1, Math.min(250, Math.floor((availH - rowGap) / 2), idealTubeH));
         const ballSizeByH = Math.floor((preliminaryTubeH - 12 - ballGap * (CAPACITY - 1)) / CAPACITY);
         const ballSize = Math.max(1, Math.min(ballSizeByW, ballSizeByH));
 
-        const liftSpace = Math.max(Math.round(tubeW * 0.72), ballSize + 12);
+        const liftSpace = Math.max(Math.round(tubeW * 0.72), ballSize + 1);
         const rowAvailH = Math.floor((availH - rowGap) / 2) - liftSpace;
-        const tubeH = Math.max(1, Math.min(280, rowAvailH, idealTubeH));
+        const tubeH = Math.max(1, Math.min(270, rowAvailH, idealTubeH));
 
         const ballSizeByHFinal = Math.floor((tubeH - 12 - ballGap * (CAPACITY - 1)) / CAPACITY);
         const finalBallSize = Math.max(1, Math.min(59, ballSizeByW, ballSizeByHFinal));
@@ -620,7 +620,9 @@
         const tubeRimTop = glass.getBoundingClientRect().top - 5;
         const ballRect = ball.getBoundingClientRect();
         const scaleOffset = ballRect.height * 0.03;
-        const liftOffset = tubeRimTop - 5 - ballRect.bottom - scaleOffset;
+        const desiredLiftOffset = tubeRimTop - 5 - ballRect.bottom - scaleOffset;
+        const rowTop = glass.closest(".tube-row").getBoundingClientRect().top;
+        const liftOffset = Math.max(desiredLiftOffset, rowTop - ballRect.top);
         ball.style.setProperty("--lift-offset", `${liftOffset}px`);
         ball.classList.add("lifted");
       }
