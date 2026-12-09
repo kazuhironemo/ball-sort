@@ -674,7 +674,7 @@
         const fromGlassRect = fromGlass ? fromGlass.getBoundingClientRect() : null;
         const ballSize = parseFloat(getComputedStyle(boardEl).getPropertyValue("--ball-size")) || 36;
         const ballGap = parseFloat(getComputedStyle(boardEl).getPropertyValue("--ball-gap")) || 3;
-        const animationDuration = 100;
+        const animationDuration = 250;
         const animationInterval = 30;
 
         isAnimating = true;
@@ -713,10 +713,13 @@
               const transitDy = transitTop - startTop;
               const liftDelay = (moveCount - 1 - index) * animationInterval;
               if (!clone.animate) {
+                const liftDuration = Math.round(animationDuration * 0.25);
+                const traverseDuration = Math.round(animationDuration * 0.5);
+                const descendDuration = animationDuration - liftDuration - traverseDuration;
                 const stages = [
-                  { delay: 0, duration: 25, transform: `translate3d(0, ${transitDy}px, 0)` },
-                  { delay: 25, duration: 50, transform: `translate3d(${dx}px, ${transitDy}px, 0)` },
-                  { delay: 75, duration: 25, transform: `translate3d(${dx}px, ${dy}px, 0)` }
+                  { delay: 0, duration: liftDuration, transform: `translate3d(0, ${transitDy}px, 0)` },
+                  { delay: liftDuration, duration: traverseDuration, transform: `translate3d(${dx}px, ${transitDy}px, 0)` },
+                  { delay: liftDuration + traverseDuration, duration: descendDuration, transform: `translate3d(${dx}px, ${dy}px, 0)` }
                 ];
                 stages.forEach(stage => {
                   setTimeout(() => {
