@@ -430,6 +430,51 @@
       color: var(--text-sub);
     }
 
+    .range-control {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .range-control input[type="range"] {
+      flex: 1;
+      min-width: 0;
+      min-height: 32px;
+      accent-color: var(--accent);
+    }
+
+    .range-control output {
+      min-width: 64px;
+      color: var(--text-main);
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .range-settings {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      color: var(--text-sub);
+      font-size: 11px;
+    }
+
+    .range-reset {
+      min-height: 32px;
+      padding: 0 6px;
+      border: 0;
+      background: transparent;
+      color: var(--accent);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .range-status {
+      color: #fca5a5;
+      font-size: 12px;
+    }
+
     #theme-bar {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -443,9 +488,9 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(5, 9, 18, 0.78);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
+      background: rgba(5, 9, 18, 0.52);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -465,11 +510,11 @@
       width: 100%;
       max-width: 340px;
       background: linear-gradient(160deg, #162038, #0f172a);
-      border: 1px solid rgba(56, 189, 248, 0.4);
+      border: 1px solid rgba(251, 191, 36, 0.62);
       border-radius: 24px;
       padding: 26px 22px;
       text-align: center;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 0 34px rgba(251, 191, 36, 0.16), 0 20px 45px rgba(0, 0, 0, 0.65);
       transform: scale(0.9);
       transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -479,15 +524,28 @@
     }
 
     .modal-trophy {
-      font-size: 46px;
+      font-size: 54px;
       margin-bottom: 8px;
+      animation: trophy-pop 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     .modal-title {
-      font-size: 22px;
+      font-size: clamp(28px, 8vw, 36px);
       font-weight: 800;
-      color: #ffffff;
-      margin-bottom: 6px;
+      background: linear-gradient(90deg, #fde68a, #fb7185);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 4px 20px rgba(251, 113, 133, 0.24);
+      margin-bottom: 4px;
+      animation: praise-pop 0.5s 0.08s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .modal-caption {
+      color: #fbbf24;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
     }
 
     .modal-sub {
@@ -516,6 +574,17 @@
 
     .modal-btn:active {
       transform: scale(0.96);
+    }
+
+    @keyframes trophy-pop {
+      0% { opacity: 0; transform: scale(0.35) rotate(-24deg); }
+      70% { opacity: 1; transform: scale(1.16) rotate(8deg); }
+      100% { transform: scale(1) rotate(0); }
+    }
+
+    @keyframes praise-pop {
+      0% { opacity: 0; transform: scale(0.75); }
+      100% { opacity: 1; transform: scale(1); }
     }
 
     /* 紙吹雪キャンバス */

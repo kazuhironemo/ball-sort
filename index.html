@@ -74,6 +74,19 @@
           </div>
         </section>
         <section class="settings-section">
+          <h3 id="move-speed-label">ボールの移動速度</h3>
+          <div class="range-control">
+            <input id="move-speed" type="range" min="100" max="1000" step="25" value="250" aria-labelledby="move-speed-label" />
+            <output id="move-speed-value" for="move-speed">250 ms</output>
+          </div>
+          <div class="range-settings">
+            <span>速い 100 ms</span>
+            <button class="range-reset" id="move-speed-reset" type="button">初期値に戻す</button>
+            <span>1000 ms ゆっくり</span>
+          </div>
+          <p class="range-status" id="move-speed-status" role="status" aria-live="polite"></p>
+        </section>
+        <section class="settings-section">
           <h3>表示キャラクター</h3>
           <div class="seg-row theme-options" id="theme-bar">
             <button class="seg-btn" data-theme="wagara">和柄</button>
@@ -92,8 +105,9 @@
   <!-- クリア祝福モーダル -->
   <div class="modal-backdrop" id="win-modal">
     <div class="modal-card">
-      <div class="modal-trophy">🏆</div>
-      <div class="modal-title">ステージクリア！</div>
+      <div class="modal-trophy" aria-hidden="true">🏆</div>
+      <div class="modal-title" id="praise-title" aria-live="assertive">天才！</div>
+      <div class="modal-caption">ステージクリア！</div>
       <div class="modal-sub">クリア手数：<strong id="final-moves">0</strong> 手</div>
       <button class="modal-btn" id="btn-next-stage">次の問題へ</button>
     </div>

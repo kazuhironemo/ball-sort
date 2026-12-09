@@ -1,6 +1,40 @@
 (() => {
       const CAPACITY = 4;
       const EMPTY_TUBES = 2;
+      const DEFAULT_MOVE_DURATION = 250;
+      const MOVE_DURATION_MIN = 100;
+      const MOVE_DURATION_MAX = 1000;
+      const MOVE_DURATION_STEP = 25;
+      const MOVE_DURATION_STORAGE_KEY = "ball-sort-move-duration";
+      const PRAISE_MESSAGES = [
+        "天才！",
+        "すごい！",
+        "信じられない！",
+        "ブラボー！",
+        "完璧！",
+        "お見事！",
+        "さすが！",
+        "ミラクル！"
+      ];
+
+      function loadMoveDuration() {
+        try {
+          const storedDuration = localStorage.getItem(MOVE_DURATION_STORAGE_KEY);
+          if (storedDuration === null) return DEFAULT_MOVE_DURATION;
+
+          const duration = Number(storedDuration);
+          const isValid = Number.isInteger(duration)
+            && duration >= MOVE_DURATION_MIN
+            && duration <= MOVE_DURATION_MAX
+            && (duration - MOVE_DURATION_MIN) % MOVE_DURATION_STEP === 0;
+          if (isValid) return duration;
+
+          console.error(`Invalid saved ball movement duration: ${storedDuration}`);
+        } catch (error) {
+          console.error("Could not load the saved ball movement duration.", error);
+        }
+        return DEFAULT_MOVE_DURATION;
+      }
 
       // 14種類の高コントラストカラーパレット
       const PALETTE = [
@@ -362,6 +396,7 @@
       let moves = 0;
       let isAnimating = false;
       let soundEnabled = true;
+      let moveDuration = loadMoveDuration();
 
       // DOM要素
       const boardEl = document.getElementById("board");
@@ -371,6 +406,7 @@
       const btnUndo = document.getElementById("btn-undo");
       const btnRestart = document.getElementById("btn-restart");
       const winModal = document.getElementById("win-modal");
+      const praiseTitleEl = document.getElementById("praise-title");
       const finalMovesEl = document.getElementById("final-moves");
       const btnNextStage = document.getElementById("btn-next-stage");
       const soundToggleBtn = document.getElementById("sound-toggle");
@@ -379,6 +415,28 @@
       const settingsScreen = document.getElementById("settings-screen");
       const settingsOpenBtn = document.getElementById("settings-open");
       const settingsCloseBtn = document.getElementById("settings-close");
+      const moveSpeedInput = document.getElementById("move-speed");
+      const moveSpeedValue = document.getElementById("move-speed-value");
+      const moveSpeedStatus = document.getElementById("move-speed-status");
+      const moveSpeedResetBtn = document.getElementById("move-speed-reset");
+
+      function updateMoveDuration(value) {
+        moveDuration = Number(value);
+        moveSpeedInput.value = String(moveDuration);
+        moveSpeedValue.textContent = `${moveDuration} ms`;
+        moveSpeedStatus.textContent = "";
+      }
+
+      function saveMoveDuration() {
+        try {
+          localStorage.setItem(MOVE_DURATION_STORAGE_KEY, String(moveDuration));
+        } catch (error) {
+          console.error("Could not save the ball movement duration.", error);
+          moveSpeedStatus.textContent = "この端末に設定を保存できませんでした。";
+        }
+      }
+
+      updateMoveDuration(moveDuration);
 
       // Web Audio API 効果音エンジン
       let audioCtx = null;
@@ -674,7 +732,7 @@
         const fromGlassRect = fromGlass ? fromGlass.getBoundingClientRect() : null;
         const ballSize = parseFloat(getComputedStyle(boardEl).getPropertyValue("--ball-size")) || 36;
         const ballGap = parseFloat(getComputedStyle(boardEl).getPropertyValue("--ball-gap")) || 3;
-        const animationDuration = 250;
+        const animationDuration = moveDuration;
         const animationInterval = 30;
 
         isAnimating = true;
@@ -763,6 +821,7 @@
             setTimeout(() => {
               playTone("win");
               haptic(40);
+              praiseTitleEl.textContent = PRAISE_MESSAGES[Math.floor(Math.random() * PRAISE_MESSAGES.length)];
               finalMovesEl.textContent = moves;
               winModal.classList.add("show");
               startConfetti();
@@ -921,6 +980,17 @@
         settingsScreen.setAttribute("aria-hidden", "true");
       });
 
+      moveSpeedInput.addEventListener("input", () => {
+        updateMoveDuration(moveSpeedInput.value);
+      });
+
+      moveSpeedInput.addEventListener("change", saveMoveDuration);
+
+      moveSpeedResetBtn.addEventListener("click", () => {
+        updateMoveDuration(DEFAULT_MOVE_DURATION);
+        saveMoveDuration();
+      });
+
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && settingsScreen.classList.contains("open")) {
           settingsCloseBtn.click();
@@ -1009,17 +1079,18 @@
       function startConfetti() {
         confettiCanvas.width = window.innerWidth;
         confettiCanvas.height = window.innerHeight;
-        const colors = ["#38bdf8", "#34d399", "#fbbf24", "#f472b6", "#a78bfa", "#fb7185"];
-        particles = Array.from({ length: 85 }, () => ({
+        const colors = ["#38bdf8", "#34d399", "#fbbf24", "#f472b6", "#a78bfa", "#fb7185", "#fda4af", "#ffffff"];
+        particles = Array.from({ length: 280 }, () => ({
           x: Math.random() * confettiCanvas.width,
           y: -20 - Math.random() * confettiCanvas.height * 0.5,
-          w: 6 + Math.random() * 6,
-          h: 10 + Math.random() * 8,
+          w: 6 + Math.random() * 8,
+          h: 8 + Math.random() * 12,
           color: colors[Math.floor(Math.random() * colors.length)],
-          vx: (Math.random() - 0.5) * 3,
-          vy: 2.5 + Math.random() * 4,
+          vx: (Math.random() - 0.5) * 4,
+          vy: 2.5 + Math.random() * 5,
           rot: Math.random() * Math.PI * 2,
-          vRot: (Math.random() - 0.5) * 0.16
+          vRot: (Math.random() - 0.5) * 0.2,
+          isPetal: Math.random() < 0.4
         }));
 
         function loop() {
@@ -1035,7 +1106,13 @@
             cCtx.translate(p.x, p.y);
             cCtx.rotate(p.rot);
             cCtx.fillStyle = p.color;
-            cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            if (p.isPetal) {
+              cCtx.beginPath();
+              cCtx.ellipse(0, 0, p.w / 2, p.h / 2, 0, 0, Math.PI * 2);
+              cCtx.fill();
+            } else {
+              cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            }
             cCtx.restore();
           }
           if (alive) {
