@@ -197,7 +197,7 @@
     .tube-row {
       width: 100%;
       display: flex;
-      justify-content: space-evenly;
+      justify-content: center;
       align-items: flex-end;
       gap: var(--tube-gap, 8px);
       padding-top: var(--lift-space, 24px);
