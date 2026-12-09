@@ -388,7 +388,7 @@
 
       // ゲーム状態
       let colorCount = 12;
-      let currentTheme = "characters";
+      let currentTheme = "wagara";
       let tubes = [];
       let initialTubes = [];
       let history = [];
@@ -587,11 +587,12 @@
 
         const gap = perRow >= 8 ? 0 : perRow === 7 ? 1 : perRow === 6 ? 2 : 3;
         const maxTubeWByWidth = Math.floor((availW - gap * (perRow - 1)) / perRow);
-        const tubeW = Math.max(1, Math.min(68, maxTubeWByWidth));
+        const maxSlotW = Math.max(1, Math.min(68, maxTubeWByWidth));
+        const tubeW = Math.max(1, maxSlotW - 6);
 
         const ballGap = 2;
-        const ballSizeByW = Math.max(1, tubeW - 6);
-        const idealTubeH = Math.round(tubeW * 4.2);
+        const ballSizeByW = Math.max(1, maxSlotW - 2);
+        const idealTubeH = Math.round(maxSlotW * 4.2);
         const rowGap = Math.max(12, Math.min(38, Math.round(availH * 0.06)));
         const preliminaryTubeH = Math.max(1, Math.min(250, Math.floor((availH - rowGap) / 2), idealTubeH));
         const ballSizeByH = Math.floor((preliminaryTubeH - 12 - ballGap * (CAPACITY - 1)) / CAPACITY);
