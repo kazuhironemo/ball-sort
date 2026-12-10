@@ -1,6 +1,11 @@
 (() => {
-      const CAPACITY = 4;
       const EMPTY_TUBES = 2;
+      const PUZZLE_PRESETS = [
+        { tubes: 14, capacity: 4 },
+        { tubes: 12, capacity: 4 },
+        { tubes: 10, capacity: 8 },
+        { tubes: 6, capacity: 18 }
+      ];
       const DEFAULT_MOVE_DURATION = 250;
       const MOVE_DURATION_MIN = 100;
       const MOVE_DURATION_MAX = 1000;
@@ -388,6 +393,8 @@
 
       // ゲーム状態
       let colorCount = 12;
+      let capacity = 4;
+      let randomPuzzleMode = true;
       let currentTheme = "wagara";
       let tubes = [];
       let initialTubes = [];
@@ -537,7 +544,7 @@
 
       // 1本の試験管が完成しているか
       function isTubeCompleted(tube) {
-        if (tube.length !== CAPACITY) return false;
+        if (tube.length !== capacity) return false;
         return tube.every(b => b === tube[0]);
       }
 
@@ -547,11 +554,11 @@
       }
 
       // 盤面生成（解ける盤面を保証するため完成状態からシャッフル・再検証）
-      function generatePuzzle(numColors) {
+      function generatePuzzle(numColors, tubeCapacity = capacity) {
         const totalTubes = numColors + EMPTY_TUBES;
         let pool = [];
         for (let c = 0; c < numColors; c++) {
-          for (let k = 0; k < CAPACITY; k++) {
+          for (let k = 0; k < tubeCapacity; k++) {
             pool.push(c);
           }
         }
@@ -566,7 +573,7 @@
           }
           result = [];
           for (let t = 0; t < numColors; t++) {
-            result.push(pool.slice(t * CAPACITY, (t + 1) * CAPACITY));
+            result.push(pool.slice(t * tubeCapacity, (t + 1) * tubeCapacity));
           }
           for (let e = 0; e < EMPTY_TUBES; e++) {
             result.push([]);
@@ -580,10 +587,11 @@
       // 画面サイズに応じた上下2段の試験管サイズ計算
       function updateResponsiveMetrics() {
         const totalTubes = tubes.length;
-        const perRow = Math.ceil(totalTubes / 2); // 10色->6, 12色->7, 14色->8
+        const singleRow = colorCount <= 7;
+        const perRow = singleRow ? totalTubes : Math.ceil(totalTubes / 2);
         const boardRect = boardEl.getBoundingClientRect();
         const availW = Math.max(0, boardRect.width - 12);
-        const availH = Math.max(0, boardRect.height - 26);
+        const availH = Math.max(0, boardRect.height - (singleRow ? 4 : 26));
 
         const gap = 5;
         const maxTubeWByWidth = Math.floor((availW - gap * (perRow - 1)) / perRow);
@@ -593,17 +601,38 @@
         const ballCenterSpacing = tubeW + gap;
         const ballOverlapAllowance = perRow === 7 ? 9 : perRow >= 8 ? 2 : 4;
         const ballSizeByW = Math.max(1, Math.floor(ballCenterSpacing + ballOverlapAllowance));
-        const idealTubeH = Math.max(270, ballSizeByW * CAPACITY + 12 + ballGap * (CAPACITY - 1));
+
+        if (singleRow) {
+          let liftSpace = Math.max(Math.round(tubeW * 0.72), 20);
+          let tubeH = Math.max(1, availH - liftSpace);
+          const ballSizeByH = Math.floor((tubeH - 12 - ballGap * (capacity - 1)) / capacity);
+          const finalBallSize = Math.max(1, Math.min(59, ballSizeByW, ballSizeByH));
+          liftSpace = Math.max(liftSpace, finalBallSize + 1);
+          tubeH = Math.max(1, availH - liftSpace);
+          const finalBallSizeByH = Math.floor((tubeH - 12 - ballGap * (capacity - 1)) / capacity);
+          const fittedBallSize = Math.max(1, Math.min(59, ballSizeByW, finalBallSizeByH));
+
+          boardEl.style.setProperty("--tube-gap", `${gap}px`);
+          boardEl.style.setProperty("--tube-w", `${tubeW}px`);
+          boardEl.style.setProperty("--tube-h", `${tubeH}px`);
+          boardEl.style.setProperty("--ball-size", `${fittedBallSize}px`);
+          boardEl.style.setProperty("--ball-gap", `${ballGap}px`);
+          boardEl.style.setProperty("--lift-space", `${liftSpace}px`);
+          boardEl.style.setProperty("--row-gap", "0px");
+          return;
+        }
+
+        const idealTubeH = Math.max(270, ballSizeByW * capacity + 12 + ballGap * (capacity - 1));
         const rowGap = 0;
         const preliminaryTubeH = Math.max(1, Math.min(250, Math.floor((availH - rowGap) / 2), idealTubeH));
-        const ballSizeByH = Math.floor((preliminaryTubeH - 12 - ballGap * (CAPACITY - 1)) / CAPACITY);
+        const ballSizeByH = Math.floor((preliminaryTubeH - 12 - ballGap * (capacity - 1)) / capacity);
         const ballSize = Math.max(1, Math.min(ballSizeByW, ballSizeByH));
 
         const liftSpace = Math.max(Math.round(tubeW * 0.72), ballSize + 1);
         const rowAvailH = Math.floor((availH - rowGap) / 2) - liftSpace;
         const tubeH = Math.max(1, Math.min(270, rowAvailH, idealTubeH));
 
-        const ballSizeByHFinal = Math.floor((tubeH - 12 - ballGap * (CAPACITY - 1)) / CAPACITY);
+        const ballSizeByHFinal = Math.floor((tubeH - 12 - ballGap * (capacity - 1)) / capacity);
         const finalBallSize = Math.max(1, Math.min(59, ballSizeByW, ballSizeByHFinal));
 
         boardEl.style.setProperty("--tube-gap", `${gap}px`);
@@ -655,10 +684,11 @@
       // 盤面描画
       function renderBoard() {
         updateResponsiveMetrics();
+        boardEl.classList.toggle("single-row", colorCount <= 7);
         rowTopEl.innerHTML = "";
         rowBottomEl.innerHTML = "";
 
-        const splitIdx = Math.ceil(tubes.length / 2);
+        const splitIdx = colorCount <= 7 ? tubes.length : Math.ceil(tubes.length / 2);
 
         tubes.forEach((tube, idx) => {
           const slot = document.createElement("div");
@@ -704,7 +734,7 @@
         const src = tubes[fromIdx];
         const dst = tubes[toIdx];
         if (!src || src.length === 0) return false;
-        if (dst.length >= CAPACITY) return false;
+        if (dst.length >= capacity) return false;
         if (dst.length === 0) return true;
         return src[src.length - 1] === dst[dst.length - 1];
       }
@@ -719,7 +749,7 @@
         const src = tubes[fromIdx];
         const dst = tubes[toIdx];
         const runCount = getTopRunCount(src);
-        const space = CAPACITY - dst.length;
+        const space = capacity - dst.length;
         const moveCount = Math.min(runCount, space);
 
         // 履歴保存（1手戻す用）
@@ -931,8 +961,14 @@
       });
 
       // 新規ゲーム開始
-      function startNewGame(newColorCount = colorCount) {
-        colorCount = newColorCount;
+      function startRandomPuzzle() {
+        const preset = PUZZLE_PRESETS[Math.floor(Math.random() * PUZZLE_PRESETS.length)];
+        startNewGame(preset.tubes, preset.capacity);
+      }
+
+      function startNewGame(newTotalTubes = capacity === 4 ? colorCount + EMPTY_TUBES : 14, newCapacity = capacity) {
+        capacity = newCapacity;
+        colorCount = newTotalTubes - EMPTY_TUBES;
         tubes = generatePuzzle(colorCount);
         initialTubes = tubes.map(t => [...t]);
         history = [];
@@ -971,7 +1007,11 @@
 
       btnNextStage.addEventListener("click", () => {
         playTone("select");
-        startNewGame(colorCount);
+        if (randomPuzzleMode) {
+          startRandomPuzzle();
+        } else {
+          startNewGame(colorCount + EMPTY_TUBES, capacity);
+        }
       });
 
       settingsOpenBtn.addEventListener("click", () => {
@@ -1001,18 +1041,26 @@
         }
       });
 
-      // 色数切り替え
+      // 試験管数・ボール数切り替え
       document.getElementById("color-count-bar").addEventListener("click", (e) => {
         const btn = e.target.closest(".seg-btn");
         if (!btn || isAnimating) return;
-        const nextColors = Number(btn.dataset.colors);
-        if (nextColors === colorCount) return;
 
         document.querySelectorAll("#color-count-bar .seg-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         playTone("select");
         haptic(12);
-        startNewGame(nextColors);
+
+        if (btn.dataset.randomPuzzle === "true") {
+          randomPuzzleMode = true;
+          startRandomPuzzle();
+          return;
+        }
+
+        randomPuzzleMode = false;
+        const nextTotalTubes = Number(btn.dataset.tubes);
+        const nextCapacity = Number(btn.dataset.capacity);
+        startNewGame(nextTotalTubes, nextCapacity);
       });
 
       // テーマ切り替え（盤面と手数は維持）
@@ -1142,5 +1190,5 @@
       }
 
       // 初期起動
-      startNewGame(12);
+      startRandomPuzzle();
     })();

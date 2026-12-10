@@ -194,6 +194,14 @@
       touch-action: none;
     }
 
+    .board-wrapper.single-row {
+      justify-content: center;
+    }
+
+    .board-wrapper.single-row #row-bottom {
+      display: none;
+    }
+
     .tube-row {
       width: 100%;
       display: flex;
