@@ -1348,7 +1348,7 @@
       // クリア演出アニメーション（自己完結Canvas）
       const confettiCanvas = document.getElementById("confetti-canvas");
       const cCtx = confettiCanvas.getContext("2d");
-      const celebrationColors = ["#38bdf8", "#34d399", "#fbbf24", "#f472b6", "#a78bfa", "#fb7185", "#fda4af", "#ffffff"];
+      const celebrationColors = ["#f472b6", "#f9a8d4", "#fda4af", "#ffffff", "#fb7185"];
       const fireworkColors = ["#38bdf8", "#fbbf24", "#f472b6", "#a78bfa", "#34d399"];
       let particles = [];
       let fireworkBursts = [];
@@ -1361,14 +1361,14 @@
         return Array.from({ length: 280 }, () => ({
           x: Math.random() * confettiCanvas.width,
           y: -20 - Math.random() * confettiCanvas.height * 0.5,
-          w: 6 + Math.random() * 8,
-          h: 8 + Math.random() * 12,
+          w: 8 + Math.random() * 8,
+          h: 12 + Math.random() * 12,
           color: celebrationColors[Math.floor(Math.random() * celebrationColors.length)],
-          vx: (Math.random() - 0.5) * 4,
-          vy: 2.5 + Math.random() * 5,
+          vx: (Math.random() - 0.5) * 3,
+          vy: 2 + Math.random() * 3.5,
           rot: Math.random() * Math.PI * 2,
           vRot: (Math.random() - 0.5) * 0.2,
-          isPetal: Math.random() < 0.4
+          isPetal: true
         }));
       }
 
@@ -1389,7 +1389,7 @@
         particles = createConfettiParticles();
         confettiActive = true;
         confettiContinuous = false;
-        confettiEndsAt = performance.now() + 3000;
+        confettiEndsAt = performance.now() + 5000;
         scheduleCelebrationFrame();
       }
 
@@ -1456,8 +1456,8 @@
             if (p.y > confettiCanvas.height + 30) {
               p.x = Math.random() * confettiCanvas.width;
               p.y = -20 - Math.random() * confettiCanvas.height * 0.25;
-              p.vx = (Math.random() - 0.5) * 4;
-              p.vy = 2.5 + Math.random() * 5;
+              p.vx = (Math.random() - 0.5) * 3;
+              p.vy = 2 + Math.random() * 3.5;
             }
 
             cCtx.save();
@@ -1466,8 +1466,16 @@
             cCtx.fillStyle = p.color;
             if (p.isPetal) {
               cCtx.beginPath();
-              cCtx.ellipse(0, 0, p.w / 2, p.h / 2, 0, 0, Math.PI * 2);
+              cCtx.moveTo(0, -p.h / 2);
+              cCtx.quadraticCurveTo(p.w / 2, -p.h / 3, p.w / 2, p.h / 5);
+              cCtx.quadraticCurveTo(0, p.h / 2, -p.w / 2, p.h / 5);
+              cCtx.quadraticCurveTo(-p.w / 2, -p.h / 3, 0, -p.h / 2);
               cCtx.fill();
+              cCtx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+              cCtx.beginPath();
+              cCtx.moveTo(0, -p.h / 3);
+              cCtx.lineTo(0, p.h / 3);
+              cCtx.stroke();
             } else {
               cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
             }
