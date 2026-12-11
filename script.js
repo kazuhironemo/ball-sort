@@ -1072,7 +1072,7 @@
               startConfetti();
             }, 180);
           } else if (wasCompleted) {
-            startFireworks();
+            startFireworks(toIdx);
           }
         }, clones.length > 0 ? animationDuration + 50 + (clones.length - 1) * animationInterval : 40);
       }
@@ -1356,25 +1356,49 @@
       let confettiActive = false;
       let confettiContinuous = false;
       let confettiEndsAt = 0;
+      let petalOrigins = [];
 
-      function createConfettiParticles() {
-        return Array.from({ length: 280 }, () => ({
-          x: Math.random() * confettiCanvas.width,
-          y: -20 - Math.random() * confettiCanvas.height * 0.5,
+      function getPetalOrigins(tubeIndices) {
+        const slots = tubeIndices
+          ? tubeIndices.map(index => boardEl.querySelector(`.tube-slot[data-index="${index}"]`)).filter(Boolean)
+          : Array.from(boardEl.querySelectorAll(".tube-slot.completed"));
+        const origins = slots.map(slot => {
+          const rect = slot.getBoundingClientRect();
+          return {
+            x: rect.left + rect.width / 2,
+            y: rect.bottom + 2,
+            spread: Math.max(rect.width * 0.55, 10)
+          };
+        });
+        return origins.length ? origins : [{ x: confettiCanvas.width / 2, y: confettiCanvas.height, spread: 24 }];
+      }
+
+      function createPetalParticle() {
+        const origin = petalOrigins[Math.floor(Math.random() * petalOrigins.length)];
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.1;
+        const speed = 2.2 + Math.random() * 3.2;
+        return {
+          x: origin.x + (Math.random() - 0.5) * origin.spread,
+          y: origin.y,
           w: 8 + Math.random() * 8,
           h: 12 + Math.random() * 12,
           color: celebrationColors[Math.floor(Math.random() * celebrationColors.length)],
-          vx: (Math.random() - 0.5) * 3,
-          vy: 2 + Math.random() * 3.5,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
           rot: Math.random() * Math.PI * 2,
           vRot: (Math.random() - 0.5) * 0.2,
           isPetal: true
-        }));
+        };
+      }
+
+      function createConfettiParticles() {
+        return Array.from({ length: 280 }, createPetalParticle);
       }
 
       function startConfetti() {
         confettiCanvas.width = window.innerWidth;
         confettiCanvas.height = window.innerHeight;
+        petalOrigins = getPetalOrigins();
         particles = createConfettiParticles();
         fireworkBursts = [];
         confettiActive = true;
@@ -1383,9 +1407,10 @@
         scheduleCelebrationFrame();
       }
 
-      function startPetalShower() {
+      function startPetalShower(tubeIndex) {
         confettiCanvas.width = window.innerWidth;
         confettiCanvas.height = window.innerHeight;
+        petalOrigins = getPetalOrigins([tubeIndex]);
         particles = createConfettiParticles();
         confettiActive = true;
         confettiContinuous = false;
@@ -1393,7 +1418,7 @@
         scheduleCelebrationFrame();
       }
 
-      function startFireworks() {
+      function startFireworks(tubeIndex) {
         if (confettiContinuous) return;
 
         confettiCanvas.width = window.innerWidth;
@@ -1429,7 +1454,7 @@
             }))
           };
         }));
-        startPetalShower();
+        startPetalShower(tubeIndex);
         scheduleCelebrationFrame();
       }
 
@@ -1452,12 +1477,12 @@
           for (const p of particles) {
             p.x += p.vx;
             p.y += p.vy;
+            p.vy += 0.045;
+            p.vx *= 0.997;
             p.rot += p.vRot;
-            if (p.y > confettiCanvas.height + 30) {
-              p.x = Math.random() * confettiCanvas.width;
-              p.y = -20 - Math.random() * confettiCanvas.height * 0.25;
-              p.vx = (Math.random() - 0.5) * 3;
-              p.vy = 2 + Math.random() * 3.5;
+            if (p.y > confettiCanvas.height + 30 || p.x < -30 || p.x > confettiCanvas.width + 30) {
+              if (confettiContinuous) Object.assign(p, createPetalParticle());
+              else continue;
             }
 
             cCtx.save();
