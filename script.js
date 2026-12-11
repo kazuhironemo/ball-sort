@@ -1354,11 +1354,11 @@
       let fireworkBursts = [];
       let confettiAnimId = null;
       let confettiActive = false;
+      let confettiContinuous = false;
+      let confettiEndsAt = 0;
 
-      function startConfetti() {
-        confettiCanvas.width = window.innerWidth;
-        confettiCanvas.height = window.innerHeight;
-        particles = Array.from({ length: 280 }, () => ({
+      function createConfettiParticles() {
+        return Array.from({ length: 280 }, () => ({
           x: Math.random() * confettiCanvas.width,
           y: -20 - Math.random() * confettiCanvas.height * 0.5,
           w: 6 + Math.random() * 8,
@@ -1370,13 +1370,31 @@
           vRot: (Math.random() - 0.5) * 0.2,
           isPetal: Math.random() < 0.4
         }));
+      }
+
+      function startConfetti() {
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+        particles = createConfettiParticles();
         fireworkBursts = [];
         confettiActive = true;
+        confettiContinuous = true;
+        confettiEndsAt = 0;
+        scheduleCelebrationFrame();
+      }
+
+      function startPetalShower() {
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+        particles = createConfettiParticles();
+        confettiActive = true;
+        confettiContinuous = false;
+        confettiEndsAt = performance.now() + 3000;
         scheduleCelebrationFrame();
       }
 
       function startFireworks() {
-        if (confettiActive) return;
+        if (confettiContinuous) return;
 
         confettiCanvas.width = window.innerWidth;
         confettiCanvas.height = window.innerHeight;
@@ -1389,21 +1407,29 @@
             x,
             y,
             startAt: now + index * 380,
+            age: 0,
             color: fireworkColors[Math.floor(Math.random() * fireworkColors.length)],
-            sparks: Array.from({ length: 36 }, () => {
+            sparks: Array.from({ length: 48 }, () => {
               const angle = Math.random() * Math.PI * 2;
-              const speed = 1.5 + Math.random() * 3.5;
+              const speed = 2.5 + Math.random() * 4;
               return {
                 x,
                 y,
                 vx: Math.cos(angle) * speed,
                 vy: Math.sin(angle) * speed,
                 age: 0,
-                life: 42 + Math.floor(Math.random() * 18)
+                life: 65 + Math.floor(Math.random() * 21)
               };
-            })
+            }),
+            stars: Array.from({ length: 16 }, () => ({
+              x: Math.max(8, Math.min(confettiCanvas.width - 8, x + (Math.random() - 0.5) * 150)),
+              y: Math.max(8, Math.min(confettiCanvas.height - 8, y + (Math.random() - 0.5) * 120)),
+              size: 2 + Math.random() * 2,
+              phase: Math.random() * Math.PI * 2
+            }))
           };
         }));
+        startPetalShower();
         scheduleCelebrationFrame();
       }
 
@@ -1416,6 +1442,11 @@
       function drawCelebrations(timestamp) {
         confettiAnimId = null;
         cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+        if (confettiActive && !confettiContinuous && timestamp >= confettiEndsAt) {
+          confettiActive = false;
+          particles = [];
+        }
 
         if (confettiActive) {
           for (const p of particles) {
@@ -1452,6 +1483,21 @@
           }
 
           let burstActive = false;
+          if (burst.age < 18) {
+            const progress = burst.age / 18;
+            cCtx.save();
+            cCtx.globalAlpha = 1 - progress;
+            cCtx.strokeStyle = "#ffffff";
+            cCtx.shadowColor = burst.color;
+            cCtx.shadowBlur = 24;
+            cCtx.lineWidth = 4;
+            cCtx.beginPath();
+            cCtx.arc(burst.x, burst.y, 6 + progress * 42, 0, Math.PI * 2);
+            cCtx.stroke();
+            cCtx.restore();
+            burstActive = true;
+          }
+
           for (const spark of burst.sparks) {
             if (spark.age >= spark.life) continue;
 
@@ -1466,8 +1512,8 @@
             cCtx.globalAlpha = 1 - spark.age / spark.life;
             cCtx.strokeStyle = burst.color;
             cCtx.shadowColor = burst.color;
-            cCtx.shadowBlur = 12;
-            cCtx.lineWidth = 2;
+            cCtx.shadowBlur = 18;
+            cCtx.lineWidth = 3;
             cCtx.beginPath();
             cCtx.moveTo(spark.x - spark.vx * 2.5, spark.y - spark.vy * 2.5);
             cCtx.lineTo(spark.x, spark.y);
@@ -1475,6 +1521,33 @@
             cCtx.restore();
           }
 
+          if (burst.age < 90) {
+            for (const star of burst.stars) {
+              const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(burst.age * 0.28 + star.phase));
+              const fade = 1 - burst.age / 90;
+              const size = star.size * twinkle;
+              cCtx.save();
+              cCtx.globalAlpha = twinkle * fade;
+              cCtx.fillStyle = "#ffffff";
+              cCtx.shadowColor = "#fef3c7";
+              cCtx.shadowBlur = 10;
+              cCtx.beginPath();
+              cCtx.moveTo(star.x, star.y - size * 2);
+              cCtx.lineTo(star.x + size * 0.45, star.y - size * 0.45);
+              cCtx.lineTo(star.x + size * 2, star.y);
+              cCtx.lineTo(star.x + size * 0.45, star.y + size * 0.45);
+              cCtx.lineTo(star.x, star.y + size * 2);
+              cCtx.lineTo(star.x - size * 0.45, star.y + size * 0.45);
+              cCtx.lineTo(star.x - size * 2, star.y);
+              cCtx.lineTo(star.x - size * 0.45, star.y - size * 0.45);
+              cCtx.closePath();
+              cCtx.fill();
+              cCtx.restore();
+            }
+            burstActive = true;
+          }
+
+          if (burstActive) burst.age++;
           if (burstActive) remainingBursts.push(burst);
         }
 
@@ -1490,6 +1563,8 @@
         cancelAnimationFrame(confettiAnimId);
         confettiAnimId = null;
         confettiActive = false;
+        confettiContinuous = false;
+        confettiEndsAt = 0;
         particles = [];
         fireworkBursts = [];
         cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
