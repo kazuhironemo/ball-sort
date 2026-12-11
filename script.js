@@ -4,13 +4,20 @@
         { tubes: 14, capacity: 4 },
         { tubes: 12, capacity: 4 },
         { tubes: 10, capacity: 8 },
-        { tubes: 6, capacity: 18 }
+        { tubes: 8, capacity: 16 },
+        { tubes: 12, capacity: 8 }
       ];
       const DEFAULT_MOVE_DURATION = 250;
       const MOVE_DURATION_MIN = 100;
       const MOVE_DURATION_MAX = 1000;
       const MOVE_DURATION_STEP = 25;
       const MOVE_DURATION_STORAGE_KEY = "ball-sort-move-duration";
+      const LAYOUT_POSITION_STORAGE_KEY = "ball-sort-layout-positions";
+      const POSITION_OFFSET_MIN = -20;
+      const POSITION_OFFSET_MAX = 20;
+      const TUBE_WIDTH_MIN_PERCENT = 50;
+      const TUBE_WIDTH_MAX_PERCENT = 100;
+      const POSITION_ROWS = ["top", "bottom"];
       const PRAISE_MESSAGES = [
         "天才！",
         "すごい！",
@@ -39,6 +46,59 @@
           console.error("Could not load the saved ball movement duration.", error);
         }
         return DEFAULT_MOVE_DURATION;
+      }
+
+      function getPositionKey(tubeCount, tubeCapacity) {
+        return `${tubeCount}x${tubeCapacity}`;
+      }
+
+      function loadLayoutPositions() {
+        try {
+          const storedPositions = localStorage.getItem(LAYOUT_POSITION_STORAGE_KEY);
+          if (storedPositions === null) return {};
+
+          const parsed = JSON.parse(storedPositions);
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            console.error("Invalid saved display positions.");
+            return {};
+          }
+
+          const positions = {};
+          for (const preset of PUZZLE_PRESETS) {
+            const key = getPositionKey(preset.tubes, preset.capacity);
+            const savedPosition = parsed[key];
+            if (savedPosition === undefined) continue;
+            if (!savedPosition || typeof savedPosition !== "object" || Array.isArray(savedPosition)) {
+              console.error(`Invalid saved display position for ${key}.`);
+              continue;
+            }
+
+            positions[key] = {};
+            const widthPercent = savedPosition.width === undefined ? TUBE_WIDTH_MAX_PERCENT : savedPosition.width;
+            if (Number.isInteger(widthPercent)
+              && widthPercent >= TUBE_WIDTH_MIN_PERCENT
+              && widthPercent <= TUBE_WIDTH_MAX_PERCENT) {
+              positions[key].width = widthPercent;
+            } else {
+              console.error(`Invalid saved tube width for ${key}.`);
+              positions[key].width = TUBE_WIDTH_MAX_PERCENT;
+            }
+
+            for (const row of POSITION_ROWS) {
+              const offset = savedPosition[row];
+              if (Number.isInteger(offset) && offset >= POSITION_OFFSET_MIN && offset <= POSITION_OFFSET_MAX) {
+                positions[key][row] = offset;
+              } else {
+                console.error(`Invalid saved ${row} display offset for ${key}.`);
+                positions[key][row] = 0;
+              }
+            }
+          }
+          return positions;
+        } catch (error) {
+          console.error("Could not load saved display positions.", error);
+          return {};
+        }
       }
 
       // 14種類の高コントラストカラーパレット
@@ -404,6 +464,8 @@
       let isAnimating = false;
       let soundEnabled = true;
       let moveDuration = loadMoveDuration();
+      let layoutPositions = loadLayoutPositions();
+      let selectedPositionKey = getPositionKey(PUZZLE_PRESETS[0].tubes, PUZZLE_PRESETS[0].capacity);
 
       // DOM要素
       const boardEl = document.getElementById("board");
@@ -426,6 +488,19 @@
       const moveSpeedValue = document.getElementById("move-speed-value");
       const moveSpeedStatus = document.getElementById("move-speed-status");
       const moveSpeedResetBtn = document.getElementById("move-speed-reset");
+      const positionPresetInput = document.getElementById("position-preset");
+      const positionPreviewBoard = document.getElementById("position-preview-board");
+      const positionPreviewTopRow = document.getElementById("position-preview-top");
+      const positionPreviewBottomRow = document.getElementById("position-preview-bottom");
+      const positionTubeWidthInput = document.getElementById("position-tube-width");
+      const positionTubeWidthValue = document.getElementById("position-tube-width-value");
+      const positionTopOffsetInput = document.getElementById("position-top-offset");
+      const positionBottomOffsetInput = document.getElementById("position-bottom-offset");
+      const positionTopOffsetValue = document.getElementById("position-top-offset-value");
+      const positionBottomOffsetValue = document.getElementById("position-bottom-offset-value");
+      const positionBottomControl = document.getElementById("position-bottom-control");
+      const positionResetBtn = document.getElementById("position-reset");
+      const positionStatus = document.getElementById("position-status");
 
       function updateMoveDuration(value) {
         moveDuration = Number(value);
@@ -442,6 +517,146 @@
           moveSpeedStatus.textContent = "この端末に設定を保存できませんでした。";
         }
       }
+
+      function getLayoutOffsets(key) {
+        const saved = layoutPositions[key] || {};
+        return {
+          top: Number.isInteger(saved.top) ? saved.top : 0,
+          bottom: Number.isInteger(saved.bottom) ? saved.bottom : 0,
+          width: Number.isInteger(saved.width) ? saved.width : TUBE_WIDTH_MAX_PERCENT
+        };
+      }
+
+      function saveLayoutPositions() {
+        try {
+          localStorage.setItem(LAYOUT_POSITION_STORAGE_KEY, JSON.stringify(layoutPositions));
+          positionStatus.textContent = "";
+        } catch (error) {
+          console.error("Could not save the display positions.", error);
+          positionStatus.textContent = "表示位置をこの端末に保存できませんでした。";
+        }
+      }
+
+      function applyCurrentLayoutOffsets() {
+        const key = getPositionKey(tubes.length, capacity);
+        const offsets = getLayoutOffsets(key);
+        const boardHeight = boardEl.clientHeight;
+        rowTopEl.style.setProperty("--row-offset-y", `${Math.round(boardHeight * offsets.top / 100)}px`);
+        rowBottomEl.style.setProperty("--row-offset-y", `${Math.round(boardHeight * offsets.bottom / 100)}px`);
+
+        if (selectedTube !== null) {
+          const selectedSlot = boardEl.querySelector(`.tube-slot[data-index="${selectedTube}"]`);
+          const liftedBall = selectedSlot ? selectedSlot.querySelector(".ball.lifted") : null;
+          if (liftedBall) positionLiftedBall(selectedSlot.querySelector(".tube-glass"), liftedBall);
+        }
+      }
+
+      function renderPositionPreview() {
+        const preset = PUZZLE_PRESETS.find(item => getPositionKey(item.tubes, item.capacity) === selectedPositionKey);
+        if (!preset) {
+          console.error(`Unknown display-position preset: ${selectedPositionKey}.`);
+          return;
+        }
+
+        const colorCountForPreview = preset.tubes - EMPTY_TUBES;
+        const singleRow = colorCountForPreview <= 7;
+        const splitIndex = singleRow ? preset.tubes : Math.ceil(preset.tubes / 2);
+        const perRow = singleRow ? preset.tubes : Math.ceil(preset.tubes / 2);
+        const tubeHeight = Math.min(84, Math.max(50, preset.capacity * 4 + 10));
+        const offsets = getLayoutOffsets(selectedPositionKey);
+
+        const previewSpacingReserve = 2;
+        const maxPreviewTubeWidth = Math.max(1,
+          (positionPreviewBoard.clientWidth - previewSpacingReserve * (perRow - 1)) / perRow);
+        const previewTubeWidth = Math.max(1, Math.floor(maxPreviewTubeWidth * offsets.width / 100));
+        const ballSize = Math.max(2, Math.min(5, previewTubeWidth - 6,
+          Math.floor((tubeHeight - 8) / preset.capacity)));
+        positionPreviewBoard.classList.toggle("single-row", singleRow);
+        positionPreviewBoard.classList.toggle("compact-rows", preset.capacity === 4 && (preset.tubes === 12 || preset.tubes === 14));
+        positionPreviewBoard.style.setProperty("--preview-tube-height", `${tubeHeight}px`);
+        positionPreviewBoard.style.setProperty("--preview-tube-width", `${previewTubeWidth}px`);
+        positionPreviewBoard.style.setProperty("--preview-ball-size", `${ballSize}px`);
+        positionPreviewTopRow.innerHTML = "";
+        positionPreviewBottomRow.innerHTML = "";
+
+        for (let index = 0; index < preset.tubes; index++) {
+          const previewTube = document.createElement("span");
+          previewTube.className = "position-preview-tube";
+
+          if (index < colorCountForPreview) {
+            for (let ballIndex = 0; ballIndex < preset.capacity; ballIndex++) {
+              const previewBall = document.createElement("span");
+              previewBall.className = "position-preview-ball";
+              previewTube.appendChild(previewBall);
+            }
+          } else {
+            previewTube.classList.add("empty");
+          }
+
+          const row = index < splitIndex ? positionPreviewTopRow : positionPreviewBottomRow;
+          row.appendChild(previewTube);
+        }
+
+        const previewHeight = positionPreviewBoard.clientHeight;
+        positionPreviewTopRow.style.setProperty("--row-offset-y", `${Math.round(previewHeight * offsets.top / 100)}px`);
+        positionPreviewBottomRow.style.setProperty("--row-offset-y", `${Math.round(previewHeight * offsets.bottom / 100)}px`);
+      }
+
+      function updatePositionEditor() {
+        selectedPositionKey = positionPresetInput.value;
+        const preset = PUZZLE_PRESETS.find(item => getPositionKey(item.tubes, item.capacity) === selectedPositionKey);
+        if (!preset) {
+          console.error(`Unknown display-position preset: ${selectedPositionKey}.`);
+          return;
+        }
+
+        const offsets = getLayoutOffsets(selectedPositionKey);
+        const singleRow = preset.tubes - EMPTY_TUBES <= 7;
+        positionTubeWidthInput.value = String(offsets.width);
+        positionTubeWidthValue.textContent = `${offsets.width}%`;
+        positionTopOffsetInput.value = String(offsets.top);
+        positionBottomOffsetInput.value = String(offsets.bottom);
+        positionTopOffsetValue.textContent = `${offsets.top}%`;
+        positionBottomOffsetValue.textContent = `${offsets.bottom}%`;
+        positionBottomOffsetInput.disabled = singleRow;
+        positionBottomControl.classList.toggle("disabled", singleRow);
+        positionStatus.textContent = "";
+        renderPositionPreview();
+
+        if (selectedPositionKey === getPositionKey(tubes.length, capacity)) {
+          updateResponsiveMetrics();
+          applyCurrentLayoutOffsets();
+        }
+      }
+
+      function updatePositionSetting(setting, input) {
+        const value = Number(input.value);
+        const min = setting === "width" ? TUBE_WIDTH_MIN_PERCENT : POSITION_OFFSET_MIN;
+        const max = setting === "width" ? TUBE_WIDTH_MAX_PERCENT : POSITION_OFFSET_MAX;
+        if (!Number.isInteger(value) || value < min || value > max) {
+          console.error(`Invalid ${setting} display setting: ${input.value}.`);
+          positionStatus.textContent = "表示設定の値が正しくありません。";
+          return;
+        }
+
+        if (!layoutPositions[selectedPositionKey]) {
+          layoutPositions[selectedPositionKey] = { top: 0, bottom: 0, width: TUBE_WIDTH_MAX_PERCENT };
+        }
+        layoutPositions[selectedPositionKey][setting] = value;
+        updatePositionEditor();
+        saveLayoutPositions();
+      }
+
+      positionPresetInput.addEventListener("change", updatePositionEditor);
+      positionTubeWidthInput.addEventListener("input", () => updatePositionSetting("width", positionTubeWidthInput));
+      positionTopOffsetInput.addEventListener("input", () => updatePositionSetting("top", positionTopOffsetInput));
+      positionBottomOffsetInput.addEventListener("input", () => updatePositionSetting("bottom", positionBottomOffsetInput));
+      positionResetBtn.addEventListener("click", () => {
+        layoutPositions[selectedPositionKey] = { top: 0, bottom: 0, width: TUBE_WIDTH_MAX_PERCENT };
+        updatePositionEditor();
+        saveLayoutPositions();
+      });
+      updatePositionEditor();
 
       updateMoveDuration(moveDuration);
 
@@ -590,29 +805,27 @@
         const singleRow = colorCount <= 7;
         const perRow = singleRow ? totalTubes : Math.ceil(totalTubes / 2);
         const boardRect = boardEl.getBoundingClientRect();
-        const availW = Math.max(0, boardRect.width - 12);
-        const availH = Math.max(0, boardRect.height - (singleRow ? 4 : 26));
+        const availW = Math.max(0, boardRect.width);
+        const availH = Math.max(0, boardRect.height - 4);
+        const compactRows = capacity === 4 && (totalTubes === 12 || totalTubes === 14);
 
-        const gap = 5;
-        const maxTubeWByWidth = Math.floor((availW - gap * (perRow - 1)) / perRow);
+        const minimumTubeSpacing = 5;
+        const maxTubeWByWidth = Math.floor((availW - minimumTubeSpacing * (perRow - 1)) / perRow);
         const maxSlotW = Math.max(1, Math.min(68, maxTubeWByWidth));
-        const tubeW = maxSlotW;
+        const widthPercent = getLayoutOffsets(getPositionKey(totalTubes, capacity)).width;
+        const tubeW = Math.max(1, Math.floor(maxSlotW * widthPercent / 100));
+        const maxBallSizeByW = Math.max(1, tubeW - 6);
         const ballGap = 1;
-        const ballCenterSpacing = tubeW + gap;
-        const ballOverlapAllowance = perRow === 7 ? 9 : perRow >= 8 ? 2 : 4;
-        const ballSizeByW = Math.max(1, Math.floor(ballCenterSpacing + ballOverlapAllowance));
 
         if (singleRow) {
           let liftSpace = Math.max(Math.round(tubeW * 0.72), 20);
-          let tubeH = Math.max(1, availH - liftSpace);
-          const ballSizeByH = Math.floor((tubeH - 12 - ballGap * (capacity - 1)) / capacity);
-          const finalBallSize = Math.max(1, Math.min(59, ballSizeByW, ballSizeByH));
-          liftSpace = Math.max(liftSpace, finalBallSize + 1);
-          tubeH = Math.max(1, availH - liftSpace);
-          const finalBallSizeByH = Math.floor((tubeH - 12 - ballGap * (capacity - 1)) / capacity);
-          const fittedBallSize = Math.max(1, Math.min(59, ballSizeByW, finalBallSizeByH));
+          let ballSize = Math.max(1, Math.min(59, maxBallSizeByW,
+            Math.floor((availH - liftSpace - 12 - ballGap * (capacity - 1)) / capacity)));
+          liftSpace = Math.max(Math.round(tubeW * 0.72), ballSize + 1, 20);
+          const fittedBallSize = Math.max(1, Math.min(59, maxBallSizeByW,
+            Math.floor((availH - liftSpace - 12 - ballGap * (capacity - 1)) / capacity)));
+          const tubeH = Math.max(1, capacity * fittedBallSize + 12 + ballGap * (capacity - 1));
 
-          boardEl.style.setProperty("--tube-gap", `${gap}px`);
           boardEl.style.setProperty("--tube-w", `${tubeW}px`);
           boardEl.style.setProperty("--tube-h", `${tubeH}px`);
           boardEl.style.setProperty("--ball-size", `${fittedBallSize}px`);
@@ -622,20 +835,16 @@
           return;
         }
 
-        const idealTubeH = Math.max(270, ballSizeByW * capacity + 12 + ballGap * (capacity - 1));
-        const rowGap = 0;
-        const preliminaryTubeH = Math.max(1, Math.min(250, Math.floor((availH - rowGap) / 2), idealTubeH));
-        const ballSizeByH = Math.floor((preliminaryTubeH - 12 - ballGap * (capacity - 1)) / capacity);
-        const ballSize = Math.max(1, Math.min(ballSizeByW, ballSizeByH));
+        const rowGap = compactRows ? Math.max(12, Math.min(24, Math.round(boardRect.height * 0.022))) : 0;
+        const rowHeight = Math.floor((availH - rowGap) / 2);
+        let liftSpace = Math.max(Math.round(tubeW * 0.72), 20);
+        let ballSize = Math.max(1, Math.min(59, maxBallSizeByW,
+          Math.floor((rowHeight - liftSpace - 12 - ballGap * (capacity - 1)) / capacity)));
+        liftSpace = Math.max(Math.round(tubeW * 0.72), ballSize + 1);
+        const finalBallSize = Math.max(1, Math.min(59, maxBallSizeByW,
+          Math.floor((rowHeight - liftSpace - 12 - ballGap * (capacity - 1)) / capacity)));
+        const tubeH = Math.max(1, capacity * finalBallSize + 12 + ballGap * (capacity - 1));
 
-        const liftSpace = Math.max(Math.round(tubeW * 0.72), ballSize + 1);
-        const rowAvailH = Math.floor((availH - rowGap) / 2) - liftSpace;
-        const tubeH = Math.max(1, Math.min(270, rowAvailH, idealTubeH));
-
-        const ballSizeByHFinal = Math.floor((tubeH - 12 - ballGap * (capacity - 1)) / capacity);
-        const finalBallSize = Math.max(1, Math.min(59, ballSizeByW, ballSizeByHFinal));
-
-        boardEl.style.setProperty("--tube-gap", `${gap}px`);
         boardEl.style.setProperty("--tube-w", `${tubeW}px`);
         boardEl.style.setProperty("--tube-h", `${tubeH}px`);
         boardEl.style.setProperty("--ball-size", `${finalBallSize}px`);
@@ -683,8 +892,10 @@
 
       // 盤面描画
       function renderBoard() {
-        updateResponsiveMetrics();
         boardEl.classList.toggle("single-row", colorCount <= 7);
+        boardEl.classList.toggle("compact-rows", capacity === 4 && (tubes.length === 12 || tubes.length === 14));
+        updateResponsiveMetrics();
+        applyCurrentLayoutOffsets();
         rowTopEl.innerHTML = "";
         rowBottomEl.innerHTML = "";
 
@@ -860,6 +1071,8 @@
               winModal.classList.add("show");
               startConfetti();
             }, 180);
+          } else if (wasCompleted) {
+            startFireworks();
           }
         }, clones.length > 0 ? animationDuration + 50 + (clones.length - 1) * animationInterval : 40);
       }
@@ -976,8 +1189,13 @@
         moves = 0;
         isAnimating = false;
         winModal.classList.remove("show");
-        stopConfetti();
+        stopCelebrations();
         renderBoard();
+        const currentPositionKey = getPositionKey(tubes.length, capacity);
+        if (PUZZLE_PRESETS.some(preset => getPositionKey(preset.tubes, preset.capacity) === currentPositionKey)) {
+          positionPresetInput.value = currentPositionKey;
+          updatePositionEditor();
+        }
       }
 
       // 1手戻す
@@ -1015,8 +1233,13 @@
       });
 
       settingsOpenBtn.addEventListener("click", () => {
+        const currentPositionKey = getPositionKey(tubes.length, capacity);
+        if (PUZZLE_PRESETS.some(preset => getPositionKey(preset.tubes, preset.capacity) === currentPositionKey)) {
+          positionPresetInput.value = currentPositionKey;
+        }
         settingsScreen.classList.add("open");
         settingsScreen.setAttribute("aria-hidden", "false");
+        updatePositionEditor();
       });
 
       settingsCloseBtn.addEventListener("click", () => {
@@ -1122,37 +1345,89 @@
         if (soundEnabled) playTone("select");
       });
 
-      // 紙吹雪アニメーション（自己完結Canvas）
+      // クリア演出アニメーション（自己完結Canvas）
       const confettiCanvas = document.getElementById("confetti-canvas");
       const cCtx = confettiCanvas.getContext("2d");
+      const celebrationColors = ["#38bdf8", "#34d399", "#fbbf24", "#f472b6", "#a78bfa", "#fb7185", "#fda4af", "#ffffff"];
+      const fireworkColors = ["#38bdf8", "#fbbf24", "#f472b6", "#a78bfa", "#34d399"];
       let particles = [];
+      let fireworkBursts = [];
       let confettiAnimId = null;
+      let confettiActive = false;
 
       function startConfetti() {
         confettiCanvas.width = window.innerWidth;
         confettiCanvas.height = window.innerHeight;
-        const colors = ["#38bdf8", "#34d399", "#fbbf24", "#f472b6", "#a78bfa", "#fb7185", "#fda4af", "#ffffff"];
         particles = Array.from({ length: 280 }, () => ({
           x: Math.random() * confettiCanvas.width,
           y: -20 - Math.random() * confettiCanvas.height * 0.5,
           w: 6 + Math.random() * 8,
           h: 8 + Math.random() * 12,
-          color: colors[Math.floor(Math.random() * colors.length)],
+          color: celebrationColors[Math.floor(Math.random() * celebrationColors.length)],
           vx: (Math.random() - 0.5) * 4,
           vy: 2.5 + Math.random() * 5,
           rot: Math.random() * Math.PI * 2,
           vRot: (Math.random() - 0.5) * 0.2,
           isPetal: Math.random() < 0.4
         }));
+        fireworkBursts = [];
+        confettiActive = true;
+        scheduleCelebrationFrame();
+      }
 
-        function loop() {
-          cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-          let alive = false;
+      function startFireworks() {
+        if (confettiActive) return;
+
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+        const now = performance.now();
+        const positions = [[0.2, 0.32], [0.76, 0.25], [0.48, 0.2], [0.84, 0.38]];
+        fireworkBursts.push(...positions.map((position, index) => {
+          const x = confettiCanvas.width * position[0];
+          const y = confettiCanvas.height * position[1];
+          return {
+            x,
+            y,
+            startAt: now + index * 380,
+            color: fireworkColors[Math.floor(Math.random() * fireworkColors.length)],
+            sparks: Array.from({ length: 36 }, () => {
+              const angle = Math.random() * Math.PI * 2;
+              const speed = 1.5 + Math.random() * 3.5;
+              return {
+                x,
+                y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                age: 0,
+                life: 42 + Math.floor(Math.random() * 18)
+              };
+            })
+          };
+        }));
+        scheduleCelebrationFrame();
+      }
+
+      function scheduleCelebrationFrame() {
+        if (confettiAnimId === null) {
+          confettiAnimId = requestAnimationFrame(drawCelebrations);
+        }
+      }
+
+      function drawCelebrations(timestamp) {
+        confettiAnimId = null;
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+        if (confettiActive) {
           for (const p of particles) {
             p.x += p.vx;
             p.y += p.vy;
             p.rot += p.vRot;
-            if (p.y < confettiCanvas.height + 30) alive = true;
+            if (p.y > confettiCanvas.height + 30) {
+              p.x = Math.random() * confettiCanvas.width;
+              p.y = -20 - Math.random() * confettiCanvas.height * 0.25;
+              p.vx = (Math.random() - 0.5) * 4;
+              p.vy = 2.5 + Math.random() * 5;
+            }
 
             cCtx.save();
             cCtx.translate(p.x, p.y);
@@ -1167,25 +1442,67 @@
             }
             cCtx.restore();
           }
-          if (alive) {
-            confettiAnimId = requestAnimationFrame(loop);
-          }
         }
-        cancelAnimationFrame(confettiAnimId);
-        confettiAnimId = requestAnimationFrame(loop);
+
+        const remainingBursts = [];
+        for (const burst of fireworkBursts) {
+          if (timestamp < burst.startAt) {
+            remainingBursts.push(burst);
+            continue;
+          }
+
+          let burstActive = false;
+          for (const spark of burst.sparks) {
+            if (spark.age >= spark.life) continue;
+
+            spark.x += spark.vx;
+            spark.y += spark.vy;
+            spark.vx *= 0.985;
+            spark.vy = spark.vy * 0.985 + 0.035;
+            spark.age++;
+            burstActive = true;
+
+            cCtx.save();
+            cCtx.globalAlpha = 1 - spark.age / spark.life;
+            cCtx.strokeStyle = burst.color;
+            cCtx.shadowColor = burst.color;
+            cCtx.shadowBlur = 12;
+            cCtx.lineWidth = 2;
+            cCtx.beginPath();
+            cCtx.moveTo(spark.x - spark.vx * 2.5, spark.y - spark.vy * 2.5);
+            cCtx.lineTo(spark.x, spark.y);
+            cCtx.stroke();
+            cCtx.restore();
+          }
+
+          if (burstActive) remainingBursts.push(burst);
+        }
+
+        fireworkBursts = remainingBursts;
+        if (confettiActive || fireworkBursts.length > 0) {
+          scheduleCelebrationFrame();
+        } else {
+          cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
       }
 
-      function stopConfetti() {
+      function stopCelebrations() {
         cancelAnimationFrame(confettiAnimId);
+        confettiAnimId = null;
+        confettiActive = false;
+        particles = [];
+        fireworkBursts = [];
         cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
       }
 
       window.addEventListener("resize", () => {
         renderBoard();
+        renderPositionPreview();
       });
       if (window.visualViewport) {
         window.visualViewport.addEventListener("resize", () => {
           renderBoard();
+          renderPositionPreview();
         });
       }
 

@@ -72,8 +72,57 @@
             <button class="seg-btn" data-tubes="14" data-capacity="4">14×4</button>
             <button class="seg-btn" data-tubes="12" data-capacity="4">12×4</button>
             <button class="seg-btn" data-tubes="10" data-capacity="8">10×8</button>
-            <button class="seg-btn" data-tubes="6" data-capacity="18">6×18</button>
+            <button class="seg-btn" data-tubes="8" data-capacity="16">8×16</button>
+            <button class="seg-btn" data-tubes="12" data-capacity="8">12×8</button>
           </div>
+        </section>
+        <section class="settings-section" id="position-settings">
+          <h3>構成ごとの表示位置</h3>
+          <label class="position-preset-label" for="position-preset">調整する構成</label>
+          <select id="position-preset">
+            <option value="14x4">14×4</option>
+            <option value="12x4">12×4</option>
+            <option value="10x8">10×8</option>
+            <option value="8x16">8×16</option>
+            <option value="12x8">12×8</option>
+          </select>
+          <div class="position-offset-control">
+            <label for="position-tube-width">試験管の幅</label>
+            <div class="range-control">
+              <input id="position-tube-width" type="range" min="50" max="100" step="1" value="100" />
+              <output id="position-tube-width-value" for="position-tube-width">100%</output>
+            </div>
+            <div class="range-settings">
+              <span>細い 50%</span>
+              <span>画面内最大 100%</span>
+            </div>
+          </div>
+          <div class="position-preview" id="position-preview" aria-label="表示位置のプレビュー">
+            <div class="position-preview-board" id="position-preview-board">
+              <div class="position-preview-row" id="position-preview-top"></div>
+              <div class="position-preview-row" id="position-preview-bottom"></div>
+            </div>
+          </div>
+          <div class="position-offset-control">
+            <label for="position-top-offset">上段の上下位置</label>
+            <div class="range-control">
+              <input id="position-top-offset" type="range" min="-20" max="20" step="1" value="0" />
+              <output id="position-top-offset-value" for="position-top-offset">0%</output>
+            </div>
+          </div>
+          <div class="position-offset-control" id="position-bottom-control">
+            <label for="position-bottom-offset">下段の上下位置</label>
+            <div class="range-control">
+              <input id="position-bottom-offset" type="range" min="-20" max="20" step="1" value="0" />
+              <output id="position-bottom-offset-value" for="position-bottom-offset">0%</output>
+            </div>
+          </div>
+          <div class="range-settings">
+            <span>上へ 20%</span>
+            <button class="range-reset" id="position-reset" type="button">この構成をリセット</button>
+            <span>下へ 20%</span>
+          </div>
+          <p class="range-status" id="position-status" role="status" aria-live="polite"></p>
         </section>
         <section class="settings-section">
           <h3 id="move-speed-label">ボールの移動速度</h3>
