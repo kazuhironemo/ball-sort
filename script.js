@@ -1357,6 +1357,8 @@
       let confettiContinuous = false;
       let confettiEndsAt = 0;
       let petalOrigins = [];
+      const PETAL_PARTICLE_LIMIT = 180;
+      const PETALS_PER_FRAME = 3;
 
       function getPetalOrigins(tubeIndices) {
         const slots = tubeIndices
@@ -1375,8 +1377,8 @@
 
       function createPetalParticle() {
         const origin = petalOrigins[Math.floor(Math.random() * petalOrigins.length)];
-        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.1;
-        const speed = 2.2 + Math.random() * 3.2;
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.84;
+        const speed = 4.5 + Math.random() * 3;
         return {
           x: origin.x + (Math.random() - 0.5) * origin.spread,
           y: origin.y,
@@ -1391,15 +1393,11 @@
         };
       }
 
-      function createConfettiParticles() {
-        return Array.from({ length: 280 }, createPetalParticle);
-      }
-
       function startConfetti() {
         confettiCanvas.width = window.innerWidth;
         confettiCanvas.height = window.innerHeight;
         petalOrigins = getPetalOrigins();
-        particles = createConfettiParticles();
+        particles = [];
         fireworkBursts = [];
         confettiActive = true;
         confettiContinuous = true;
@@ -1411,7 +1409,7 @@
         confettiCanvas.width = window.innerWidth;
         confettiCanvas.height = window.innerHeight;
         petalOrigins = getPetalOrigins([tubeIndex]);
-        particles = createConfettiParticles();
+        particles = [];
         confettiActive = true;
         confettiContinuous = false;
         confettiEndsAt = performance.now() + 5000;
@@ -1424,10 +1422,15 @@
         confettiCanvas.width = window.innerWidth;
         confettiCanvas.height = window.innerHeight;
         const now = performance.now();
-        const positions = [[0.2, 0.32], [0.76, 0.25], [0.48, 0.2], [0.84, 0.38]];
+        const origin = getPetalOrigins([tubeIndex])[0];
+        const positions = [
+          { x: origin.x - 16, y: origin.y },
+          { x: origin.x, y: origin.y },
+          { x: origin.x + 16, y: origin.y }
+        ];
         fireworkBursts.push(...positions.map((position, index) => {
-          const x = confettiCanvas.width * position[0];
-          const y = confettiCanvas.height * position[1];
+          const x = position.x;
+          const y = position.y;
           return {
             x,
             y,
@@ -1435,8 +1438,8 @@
             age: 0,
             color: fireworkColors[Math.floor(Math.random() * fireworkColors.length)],
             sparks: Array.from({ length: 48 }, () => {
-              const angle = Math.random() * Math.PI * 2;
-              const speed = 2.5 + Math.random() * 4;
+              const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.1;
+              const speed = 3 + Math.random() * 3;
               return {
                 x,
                 y,
@@ -1474,16 +1477,19 @@
         }
 
         if (confettiActive) {
+          const newPetalCount = Math.min(PETALS_PER_FRAME, PETAL_PARTICLE_LIMIT - particles.length);
+          for (let i = 0; i < newPetalCount; i++) {
+            particles.push(createPetalParticle());
+          }
+
+          const activeParticles = [];
           for (const p of particles) {
             p.x += p.vx;
             p.y += p.vy;
             p.vy += 0.045;
             p.vx *= 0.997;
             p.rot += p.vRot;
-            if (p.y > confettiCanvas.height + 30 || p.x < -30 || p.x > confettiCanvas.width + 30) {
-              if (confettiContinuous) Object.assign(p, createPetalParticle());
-              else continue;
-            }
+            if (p.y > confettiCanvas.height + 30 || p.x < -30 || p.x > confettiCanvas.width + 30) continue;
 
             cCtx.save();
             cCtx.translate(p.x, p.y);
@@ -1505,7 +1511,9 @@
               cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
             }
             cCtx.restore();
+            activeParticles.push(p);
           }
+          particles = activeParticles;
         }
 
         const remainingBursts = [];
