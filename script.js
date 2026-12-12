@@ -121,6 +121,20 @@
 
       // テーマに応じたSVGアイコンを生成
       const CHARACTER_EMOJIS = ["🦊", "🦉", "🐧", "🐱", "🐸", "🐰", "🦁", "🐢", "🐙", "🦌", "🦝", "🐻", "🦔", "🐉"];
+      const CHARACTER_IMAGES = [
+        "01_blue_bird.png",
+        "02_light_pink_bird.png",
+        "03_white_bird.png",
+        "04_tan_otter.png",
+        "05_yellow_chick.png",
+        "06_red_fox.png",
+        "07_cyan_toucan.png",
+        "08_brown_bear.png",
+        "09_penguin.png",
+        "10_orange_owl.png",
+        "11_lime_parrot.png",
+        "12_hot_pink_cat.png"
+      ];
       const CHARACTER_COLORS = Array.from({ length: 14 }, (_, id) => `hsl(${Math.round(id * 360 / 14)} 82% 48%)`);
 
       let customBallImages = [];
@@ -161,6 +175,11 @@
         `;
 
         if (theme === "characters") {
+          const characterImage = CHARACTER_IMAGES[id % CHARACTER_IMAGES.length];
+          return `<img src="assets/characters/${characterImage}" alt="キャラクター ${id + 1}" draggable="false">`;
+        }
+
+        if (theme === "emoji-characters") {
           return `<svg viewBox="0 0 100 100">
             <text x="50" y="67" text-anchor="middle"
               font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif"
@@ -455,7 +474,7 @@
       let colorCount = 12;
       let capacity = 4;
       let randomPuzzleMode = true;
-      let currentTheme = "wagara";
+      let currentTheme = "characters";
       let tubes = [];
       let initialTubes = [];
       let history = [];
