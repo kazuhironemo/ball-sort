@@ -144,7 +144,17 @@
         customBallImages = [];
       }
 
+      const ballMarkupCache = new Map();
+
       function getBallSVG(id, theme) {
+        const key = `${theme}-${id}`;
+        if (ballMarkupCache.has(key)) return ballMarkupCache.get(key);
+        const markup = generateBallSVG(id, theme);
+        ballMarkupCache.set(key, markup);
+        return markup;
+      }
+
+      function generateBallSVG(id, theme) {
         const c = PALETTE[id % PALETTE.length];
         const gradId = `g-${theme}-${id}`;
         const bgGrad = `
@@ -915,34 +925,54 @@
         boardEl.classList.toggle("compact-rows", capacity === 4 && (tubes.length === 12 || tubes.length === 14));
         updateResponsiveMetrics();
         applyCurrentLayoutOffsets();
-        rowTopEl.innerHTML = "";
-        rowBottomEl.innerHTML = "";
 
         const splitIdx = colorCount <= 7 ? tubes.length : Math.ceil(tubes.length / 2);
+        const existingSlots = new Map(
+          Array.from(boardEl.querySelectorAll(".tube-slot"), slot => [Number(slot.dataset.index), slot])
+        );
 
         tubes.forEach((tube, idx) => {
-          const slot = document.createElement("div");
+          let slot = existingSlots.get(idx);
+          if (!slot) {
+            slot = document.createElement("div");
+            slot.dataset.index = idx;
+          }
           slot.className = "tube-slot";
-          slot.dataset.index = idx;
-          let liftedBall = null;
-
           if (selectedTube === idx) slot.classList.add("selected");
           if (isTubeCompleted(tube)) slot.classList.add("completed");
+          let liftedBall = null;
 
-          const glass = document.createElement("div");
-          glass.className = "tube-glass";
-
+          let glass = slot.querySelector(".tube-glass");
+          if (!glass) {
+            glass = document.createElement("div");
+            glass.className = "tube-glass";
+            slot.appendChild(glass);
+          }
+          const existingBalls = Array.from(glass.querySelectorAll(".ball"));
+          const usedBalls = new Set();
           tube.forEach((colorId, ballIdx) => {
-            const ball = document.createElement("div");
-            ball.className = "ball";
+            let ball = existingBalls.find(candidate =>
+              !usedBalls.has(candidate) && Number(candidate.dataset.colorId) === colorId
+            );
+            if (!ball) {
+              ball = document.createElement("div");
+              ball.className = "ball";
+            }
+            if (ball.dataset.colorId !== String(colorId) || ball.dataset.theme !== currentTheme) {
+              ball.dataset.colorId = String(colorId);
+              ball.dataset.theme = currentTheme;
+              ball.innerHTML = getBallSVG(colorId, currentTheme);
+            }
             if (selectedTube === idx && ballIdx === tube.length - 1) {
               liftedBall = ball;
             }
-            ball.innerHTML = getBallSVG(colorId, currentTheme);
             glass.appendChild(ball);
+            usedBalls.add(ball);
+          });
+          existingBalls.forEach(ball => {
+            if (!usedBalls.has(ball)) ball.remove();
           });
 
-          slot.appendChild(glass);
           if (idx < splitIdx) {
             rowTopEl.appendChild(slot);
           } else {
@@ -1333,6 +1363,9 @@
             localStorage.setItem("ball-sort-custom-images", JSON.stringify(customBallImages));
           } catch (_) {}
 
+          for (const key of Array.from(ballMarkupCache.keys())) {
+            if (key.startsWith("custom-")) ballMarkupCache.delete(key);
+          }
           currentTheme = "custom";
           document.querySelectorAll("#theme-bar .seg-btn").forEach(b => b.classList.remove("active"));
           document.getElementById("custom-theme-btn").classList.add("active");
@@ -1620,14 +1653,22 @@
         cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
       }
 
+      let resizeRenderFrame = null;
+      function scheduleBoardResize() {
+        if (resizeRenderFrame !== null) cancelAnimationFrame(resizeRenderFrame);
+        resizeRenderFrame = requestAnimationFrame(() => {
+          resizeRenderFrame = null;
+          renderBoard();
+          renderPositionPreview();
+        });
+      }
+
       window.addEventListener("resize", () => {
-        renderBoard();
-        renderPositionPreview();
+        scheduleBoardResize();
       });
       if (window.visualViewport) {
         window.visualViewport.addEventListener("resize", () => {
-          renderBoard();
-          renderPositionPreview();
+          scheduleBoardResize();
         });
       }
 
