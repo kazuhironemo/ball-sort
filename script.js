@@ -1109,18 +1109,7 @@
 
       // 試験管タップ処理
       function handleTubeTap(idx) {
-        if (isAnimating) {
-          if (tubes[idx].length === 0) {
-            triggerInvalidFeedback(idx);
-            return;
-          }
-
-          selectedTube = selectedTube === idx ? null : idx;
-          playTone(selectedTube === null ? "drop" : "select");
-          haptic(10);
-          renderBoard();
-          return;
-        }
+        if (isAnimating) return;
 
         if (selectedTube === null) {
           if (tubes[idx].length === 0) {
@@ -1187,6 +1176,7 @@
       // タップで試験管を選択し、移動先をタップして移動
       boardEl.addEventListener("pointerdown", (e) => {
         if (!e.isPrimary || e.button !== 0) return;
+        e.preventDefault();
         const slot = e.target.closest(".tube-slot");
         const idx = slot ? Number(slot.dataset.index) : getTubeIndexAtPoint(e.clientX, e.clientY);
         if (idx !== null) handleTubeTap(idx);
