@@ -1116,10 +1116,7 @@
               praiseTitleEl.textContent = PRAISE_MESSAGES[Math.floor(Math.random() * PRAISE_MESSAGES.length)];
               finalMovesEl.textContent = moves;
               winModal.classList.add("show");
-              startConfetti();
             }, 180);
-          } else if (wasCompleted) {
-            startFireworks(toIdx);
           }
         }, clones.length > 0 ? animationDuration + 50 + (clones.length - 1) * animationInterval : 40);
       }
