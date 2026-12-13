@@ -573,6 +573,11 @@
         rowTopEl.style.setProperty("--row-offset-y", `${Math.round(boardHeight * offsets.top / 100)}px`);
         rowBottomEl.style.setProperty("--row-offset-y", `${Math.round(boardHeight * offsets.bottom / 100)}px`);
 
+        if (selectedTube !== null) {
+          const selectedSlot = boardEl.querySelector(`.tube-slot[data-index="${selectedTube}"]`);
+          const liftedBall = selectedSlot ? selectedSlot.querySelector(".ball.lifted") : null;
+          if (liftedBall) positionLiftedBall(selectedSlot.querySelector(".tube-glass"), liftedBall);
+        }
       }
 
       function renderPositionPreview() {
@@ -878,11 +883,27 @@
         boardEl.style.setProperty("--row-gap", `${rowGap}px`);
       }
 
+      function positionLiftedBall(glass, ball) {
+        const tubeRimTop = glass.getBoundingClientRect().top - 5;
+        const ballRect = ball.getBoundingClientRect();
+        const scaleOffset = ballRect.height * 0.03;
+        const desiredLiftOffset = tubeRimTop - 5 - ballRect.bottom - scaleOffset;
+        const rowTop = glass.closest(".tube-row").getBoundingClientRect().top;
+        const liftOffset = Math.max(desiredLiftOffset, rowTop - ballRect.top);
+        ball.style.setProperty("--lift-offset", `${liftOffset}px`);
+        ball.classList.add("lifted");
+      }
+
       function updateTubeSelection(previousIndex, nextIndex) {
         if (previousIndex !== null) {
           const previousSlot = boardEl.querySelector(`.tube-slot[data-index="${previousIndex}"]`);
           if (previousSlot) {
             previousSlot.classList.remove("selected");
+            const previousBall = previousSlot.querySelector(".ball.lifted");
+            if (previousBall) {
+              previousBall.classList.remove("lifted");
+              previousBall.style.removeProperty("--lift-offset");
+            }
           }
         }
 
@@ -890,6 +911,11 @@
         const nextSlot = boardEl.querySelector(`.tube-slot[data-index="${nextIndex}"]`);
         if (!nextSlot) return;
         nextSlot.classList.add("selected");
+        const glass = nextSlot.querySelector(".tube-glass");
+        const balls = nextSlot.querySelectorAll(".ball");
+        if (glass && balls.length > 0) {
+          positionLiftedBall(glass, balls[balls.length - 1]);
+        }
       }
 
       // 盤面描画
@@ -913,6 +939,8 @@
           slot.className = "tube-slot";
           if (selectedTube === idx) slot.classList.add("selected");
           if (isTubeCompleted(tube)) slot.classList.add("completed");
+          let liftedBall = null;
+
           let glass = slot.querySelector(".tube-glass");
           if (!glass) {
             glass = document.createElement("div");
@@ -934,6 +962,9 @@
               ball.dataset.theme = currentTheme;
               ball.innerHTML = getBallSVG(colorId, currentTheme);
             }
+            if (selectedTube === idx && ballIdx === tube.length - 1) {
+              liftedBall = ball;
+            }
             glass.appendChild(ball);
             usedBalls.add(ball);
           });
@@ -945,6 +976,10 @@
             rowTopEl.appendChild(slot);
           } else {
             rowBottomEl.appendChild(slot);
+          }
+
+          if (liftedBall) {
+            positionLiftedBall(glass, liftedBall);
           }
         });
 
