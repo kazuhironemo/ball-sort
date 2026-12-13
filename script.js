@@ -998,7 +998,7 @@
         return src[src.length - 1] === dst[dst.length - 1];
       }
 
-      // 連続ボール一括移動
+      // 連続ボール一括移動＆アニメーション実行
       function executeMove(fromIdx, toIdx) {
         if (!canMove(fromIdx, toIdx)) {
           triggerInvalidFeedback(toIdx);
@@ -1012,27 +1012,116 @@
         const moveCount = Math.min(runCount, space);
 
         history.push({ from: fromIdx, to: toIdx, count: moveCount });
+
+        const fromSlot = boardEl.querySelector(`.tube-slot[data-index="${fromIdx}"]`);
+        const toSlot = boardEl.querySelector(`.tube-slot[data-index="${toIdx}"]`);
+        const fromBalls = fromSlot ? Array.from(fromSlot.querySelectorAll(".ball")) : [];
+        const movingEls = fromBalls.slice(fromBalls.length - moveCount);
+
+        const toGlass = toSlot ? toSlot.querySelector(".tube-glass") : null;
+        const toGlassRect = toGlass ? toGlass.getBoundingClientRect() : null;
+        const fromGlass = fromSlot ? fromSlot.querySelector(".tube-glass") : null;
+        const fromGlassRect = fromGlass ? fromGlass.getBoundingClientRect() : null;
+        const ballSize = parseFloat(getComputedStyle(boardEl).getPropertyValue("--ball-size")) || 36;
+        const ballGap = parseFloat(getComputedStyle(boardEl).getPropertyValue("--ball-gap")) || 3;
+        const animationDuration = moveDuration;
+        const animationInterval = 30;
+
+        isAnimating = true;
+        selectedTube = null;
+
+        const clones = [];
+        if (toGlassRect && movingEls.length === moveCount) {
+          movingEls.forEach((el, i) => {
+            const rect = el.getBoundingClientRect();
+            const clone = el.cloneNode(true);
+            clone.classList.remove("lifted");
+            clone.classList.add("flying-ball");
+            clone.style.width = `${rect.width}px`;
+            clone.style.height = `${rect.height}px`;
+            clone.style.left = `${rect.left}px`;
+            clone.style.top = `${rect.top}px`;
+            document.body.appendChild(clone);
+            el.style.visibility = "hidden";
+
+            const targetSlotIdx = dst.length + moveCount - 1 - i;
+            const targetLeft = toGlassRect.left + (toGlassRect.width - ballSize) / 2;
+            const targetTop = toGlassRect.bottom - 7 - ballSize - targetSlotIdx * (ballSize + ballGap);
+            clones.push({ clone, targetLeft, targetTop });
+          });
+
+          requestAnimationFrame(() => {
+            clones.forEach(({ clone, targetLeft, targetTop }, index) => {
+              const startLeft = parseFloat(clone.style.left);
+              const startTop = parseFloat(clone.style.top);
+              const dx = targetLeft - startLeft;
+              const dy = targetTop - startTop;
+              const transitTop = Math.min(
+                fromGlassRect ? fromGlassRect.top : startTop,
+                toGlassRect.top
+              ) - ballSize - 18;
+              const transitDy = transitTop - startTop;
+              const liftDelay = (moveCount - 1 - index) * animationInterval;
+
+              if (!clone.animate) {
+                const liftDuration = Math.round(animationDuration * 0.25);
+                const traverseDuration = Math.round(animationDuration * 0.5);
+                const descendDuration = animationDuration - liftDuration - traverseDuration;
+                const stages = [
+                  { delay: 0, duration: liftDuration, transform: `translate3d(0, ${transitDy}px, 0)` },
+                  { delay: liftDuration, duration: traverseDuration, transform: `translate3d(${dx}px, ${transitDy}px, 0)` },
+                  { delay: liftDuration + traverseDuration, duration: descendDuration, transform: `translate3d(${dx}px, ${dy}px, 0)` }
+                ];
+                stages.forEach(stage => {
+                  setTimeout(() => {
+                    clone.style.transition = `transform ${stage.duration}ms ease-in-out`;
+                    clone.style.transform = stage.transform;
+                  }, liftDelay + stage.delay);
+                });
+                return;
+              }
+
+              clone.animate([
+                { transform: "translate3d(0, 0, 0) scale(1) rotate(0deg)", offset: 0 },
+                { transform: `translate3d(0, ${transitDy}px, 0)`, offset: 0.19 },
+                { transform: `translate3d(${dx}px, ${transitDy}px, 0)`, offset: 0.68 },
+                { transform: `translate3d(${dx}px, ${dy}px, 0)`, offset: 1 }
+              ], {
+                duration: animationDuration,
+                delay: liftDelay,
+                easing: "cubic-bezier(0.22, 0.75, 0.32, 1)",
+                fill: "forwards"
+              });
+            });
+          });
+        }
+
         const movedBalls = src.splice(src.length - moveCount, moveCount);
         dst.push(...movedBalls);
         moves++;
-        selectedTube = null;
-        isAnimating = false;
         haptic(14);
 
         const wasCompleted = isTubeCompleted(dst);
         playTone(wasCompleted ? "complete" : "drop");
-        renderBoard();
 
-        if (checkWin()) {
-          playTone("win");
-          haptic(40);
-          praiseTitleEl.textContent = PRAISE_MESSAGES[Math.floor(Math.random() * PRAISE_MESSAGES.length)];
-          finalMovesEl.textContent = moves;
-          winModal.classList.add("show");
-          startConfetti();
-        } else if (wasCompleted) {
-          startFireworks(toIdx);
-        }
+        setTimeout(() => {
+          clones.forEach(({ clone }) => clone.remove());
+          isAnimating = false;
+          renderBoard();
+
+          if (checkWin()) {
+            setTimeout(() => {
+              playTone("win");
+              haptic(40);
+              praiseTitleEl.textContent = PRAISE_MESSAGES[Math.floor(Math.random() * PRAISE_MESSAGES.length)];
+              finalMovesEl.textContent = moves;
+              winModal.classList.add("show");
+              startConfetti();
+            }, 180);
+          } else if (wasCompleted) {
+            startFireworks(toIdx);
+          }
+        }, clones.length > 0 ? animationDuration + 50 + (clones.length - 1) * animationInterval : 40);
       }
 
       function triggerInvalidFeedback(idx) {
