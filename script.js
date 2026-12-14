@@ -491,6 +491,7 @@
       let selectedTube = null;
       let moves = 0;
       let isAnimating = false;
+      let pendingMoveQueue = [];
       let soundEnabled = true;
       let moveDuration = loadMoveDuration();
       let layoutPositions = loadLayoutPositions();
@@ -1110,6 +1111,7 @@
           renderBoard();
 
           if (checkWin()) {
+            pendingMoveQueue = [];
             setTimeout(() => {
               playTone("win");
               haptic(40);
@@ -1117,8 +1119,24 @@
               finalMovesEl.textContent = moves;
               winModal.classList.add("show");
             }, 180);
+          } else {
+            processMoveQueue();
           }
         }, clones.length > 0 ? animationDuration + 50 + (clones.length - 1) * animationInterval : 40);
+      }
+
+      // 移動中にタップされた操作を順番に実行
+      function processMoveQueue() {
+        if (isAnimating) return;
+
+        while (pendingMoveQueue.length > 0) {
+          const nextMove = pendingMoveQueue.shift();
+          if (canMove(nextMove.from, nextMove.to)) {
+            executeMove(nextMove.from, nextMove.to);
+            return;
+          }
+          triggerInvalidFeedback(nextMove.to);
+        }
       }
 
       function triggerInvalidFeedback(idx) {
@@ -1134,8 +1152,6 @@
 
       // 試験管タップ処理
       function handleTubeTap(idx) {
-        if (isAnimating) return;
-
         if (selectedTube === null) {
           if (tubes[idx].length === 0) {
             triggerInvalidFeedback(idx);
@@ -1159,7 +1175,15 @@
         }
 
         if (canMove(selectedTube, idx)) {
-          executeMove(selectedTube, idx);
+          if (isAnimating) {
+            pendingMoveQueue.push({ from: selectedTube, to: idx });
+            const previousTube = selectedTube;
+            selectedTube = null;
+            updateTubeSelection(previousTube, null);
+            haptic(8);
+          } else {
+            executeMove(selectedTube, idx);
+          }
         } else if (tubes[idx].length > 0) {
           // 置けない別の試験管をタップした場合は選択を切り替え
           const previousTube = selectedTube;
@@ -1222,6 +1246,7 @@
         selectedTube = null;
         moves = 0;
         isAnimating = false;
+        pendingMoveQueue = [];
         winModal.classList.remove("show");
         stopCelebrations();
         renderBoard();
@@ -1252,6 +1277,7 @@
         history = [];
         selectedTube = null;
         moves = 0;
+        pendingMoveQueue = [];
         playTone("drop");
         haptic(15);
         renderBoard();
