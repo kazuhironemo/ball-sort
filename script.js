@@ -1040,59 +1040,19 @@
             clone.classList.add("flying-ball");
             clone.style.width = `${rect.width}px`;
             clone.style.height = `${rect.height}px`;
-            clone.style.left = `${rect.left}px`;
-            clone.style.top = `${rect.top}px`;
+            clone.style.transform = `translate3d(${rect.left}px, ${rect.top}px, 0)`;
             document.body.appendChild(clone);
             el.style.visibility = "hidden";
 
             const targetSlotIdx = dst.length + moveCount - 1 - i;
             const targetLeft = toGlassRect.left + (toGlassRect.width - ballSize) / 2;
             const targetTop = toGlassRect.bottom - 7 - ballSize - targetSlotIdx * (ballSize + ballGap);
-            clones.push({ clone, targetLeft, targetTop });
-          });
-
-          requestAnimationFrame(() => {
-            clones.forEach(({ clone, targetLeft, targetTop }, index) => {
-              const startLeft = parseFloat(clone.style.left);
-              const startTop = parseFloat(clone.style.top);
-              const dx = targetLeft - startLeft;
-              const dy = targetTop - startTop;
-              const transitTop = Math.min(
-                fromGlassRect ? fromGlassRect.top : startTop,
-                toGlassRect.top
-              ) - ballSize - 18;
-              const transitDy = transitTop - startTop;
-              const liftDelay = (moveCount - 1 - index) * animationInterval;
-
-              if (!clone.animate) {
-                const liftDuration = Math.round(animationDuration * 0.25);
-                const traverseDuration = Math.round(animationDuration * 0.5);
-                const descendDuration = animationDuration - liftDuration - traverseDuration;
-                const stages = [
-                  { delay: 0, duration: liftDuration, transform: `translate3d(0, ${transitDy}px, 0)` },
-                  { delay: liftDuration, duration: traverseDuration, transform: `translate3d(${dx}px, ${transitDy}px, 0)` },
-                  { delay: liftDuration + traverseDuration, duration: descendDuration, transform: `translate3d(${dx}px, ${dy}px, 0)` }
-                ];
-                stages.forEach(stage => {
-                  setTimeout(() => {
-                    clone.style.transition = `transform ${stage.duration}ms ease-in-out`;
-                    clone.style.transform = stage.transform;
-                  }, liftDelay + stage.delay);
-                });
-                return;
-              }
-
-              clone.animate([
-                { transform: "translate3d(0, 0, 0) scale(1) rotate(0deg)", offset: 0 },
-                { transform: `translate3d(0, ${transitDy}px, 0)`, offset: 0.19 },
-                { transform: `translate3d(${dx}px, ${transitDy}px, 0)`, offset: 0.68 },
-                { transform: `translate3d(${dx}px, ${dy}px, 0)`, offset: 1 }
-              ], {
-                duration: animationDuration,
-                delay: liftDelay,
-                easing: "cubic-bezier(0.22, 0.75, 0.32, 1)",
-                fill: "forwards"
-              });
+            clones.push({
+              clone,
+              startLeft: rect.left,
+              startTop: rect.top,
+              targetLeft,
+              targetTop
             });
           });
         }
@@ -1105,7 +1065,7 @@
         const wasCompleted = isTubeCompleted(dst);
         playTone(wasCompleted ? "complete" : "drop");
 
-        setTimeout(() => {
+        const finishMove = () => {
           clones.forEach(({ clone }) => clone.remove());
           isAnimating = false;
           renderBoard();
@@ -1122,7 +1082,59 @@
           } else {
             processMoveQueue();
           }
-        }, clones.length > 0 ? animationDuration + 50 + (clones.length - 1) * animationInterval : 40);
+        };
+
+        if (clones.length > 0) {
+          requestAnimationFrame(() => {
+            const animations = [];
+            clones.forEach(({ clone, startLeft, startTop, targetLeft, targetTop }, index) => {
+              const transitTop = Math.min(
+                fromGlassRect ? fromGlassRect.top : startTop,
+                toGlassRect.top
+              ) - ballSize - 18;
+              const liftDelay = (moveCount - 1 - index) * animationInterval;
+
+              if (!clone.animate) {
+                const liftDuration = Math.round(animationDuration * 0.25);
+                const traverseDuration = Math.round(animationDuration * 0.5);
+                const descendDuration = animationDuration - liftDuration - traverseDuration;
+                const stages = [
+                  { delay: 0, duration: liftDuration, transform: `translate3d(${startLeft}px, ${transitTop}px, 0)` },
+                  { delay: liftDuration, duration: traverseDuration, transform: `translate3d(${targetLeft}px, ${transitTop}px, 0)` },
+                  { delay: liftDuration + traverseDuration, duration: descendDuration, transform: `translate3d(${targetLeft}px, ${targetTop}px, 0)` }
+                ];
+                stages.forEach(stage => {
+                  setTimeout(() => {
+                    clone.style.transition = `transform ${stage.duration}ms ease-in-out`;
+                    clone.style.transform = stage.transform;
+                  }, liftDelay + stage.delay);
+                });
+                return;
+              }
+
+              const anim = clone.animate([
+                { transform: `translate3d(${startLeft}px, ${startTop}px, 0) scale(1) rotate(0deg)`, offset: 0 },
+                { transform: `translate3d(${startLeft}px, ${transitTop}px, 0)`, offset: 0.19 },
+                { transform: `translate3d(${targetLeft}px, ${transitTop}px, 0)`, offset: 0.68 },
+                { transform: `translate3d(${targetLeft}px, ${targetTop}px, 0)`, offset: 1 }
+              ], {
+                duration: animationDuration,
+                delay: liftDelay,
+                easing: "cubic-bezier(0.22, 0.75, 0.32, 1)",
+                fill: "forwards"
+              });
+              animations.push(anim.finished);
+            });
+
+            if (animations.length > 0) {
+              Promise.all(animations).then(finishMove, finishMove);
+            } else {
+              setTimeout(finishMove, animationDuration + 50 + (clones.length - 1) * animationInterval);
+            }
+          });
+        } else {
+          setTimeout(finishMove, 40);
+        }
       }
 
       // 移動中にタップされた操作を順番に実行
