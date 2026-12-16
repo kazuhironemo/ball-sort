@@ -1032,12 +1032,13 @@
         const clones = [];
         if (toGlassRect && movingEls.length === moveCount) {
           movingEls.forEach((el, i) => {
+            const wasLifted = el.classList.contains("lifted");
             const rect = el.getBoundingClientRect();
             const clone = el.cloneNode(true);
             clone.classList.remove("lifted");
             clone.classList.add("flying-ball");
-            clone.style.width = `${rect.width}px`;
-            clone.style.height = `${rect.height}px`;
+            clone.style.width = `${ballSize}px`;
+            clone.style.height = `${ballSize}px`;
             clone.style.transform = `translate3d(${rect.left}px, ${rect.top}px, 0)`;
             document.body.appendChild(clone);
             el.style.visibility = "hidden";
@@ -1047,6 +1048,7 @@
             const targetTop = toGlassRect.bottom - 7 - ballSize - targetSlotIdx * (ballSize + ballGap);
             clones.push({
               clone,
+              wasLifted,
               startLeft: rect.left,
               startTop: rect.top,
               targetLeft,
@@ -1085,22 +1087,30 @@
         if (clones.length > 0) {
           requestAnimationFrame(() => {
             const animations = [];
-            clones.forEach(({ clone, startLeft, startTop, targetLeft, targetTop }, index) => {
-              const transitTop = Math.min(
+            clones.forEach(({ clone, wasLifted, startLeft, startTop, targetLeft, targetTop }, index) => {
+              const defaultTransitTop = Math.min(
                 fromGlassRect ? fromGlassRect.top : startTop,
                 toGlassRect.top
               ) - ballSize - 18;
+              const transitTop = wasLifted
+                ? Math.min(startTop, toGlassRect.top - ballSize - 10)
+                : defaultTransitTop;
               const liftDelay = (moveCount - 1 - index) * animationInterval;
 
               if (!clone.animate) {
-                const liftDuration = Math.round(animationDuration * 0.25);
-                const traverseDuration = Math.round(animationDuration * 0.5);
+                const liftDuration = wasLifted ? 0 : Math.round(animationDuration * 0.25);
+                const traverseDuration = Math.round(animationDuration * (wasLifted ? 0.65 : 0.5));
                 const descendDuration = animationDuration - liftDuration - traverseDuration;
-                const stages = [
-                  { delay: 0, duration: liftDuration, transform: `translate3d(${startLeft}px, ${transitTop}px, 0)` },
-                  { delay: liftDuration, duration: traverseDuration, transform: `translate3d(${targetLeft}px, ${transitTop}px, 0)` },
-                  { delay: liftDuration + traverseDuration, duration: descendDuration, transform: `translate3d(${targetLeft}px, ${targetTop}px, 0)` }
-                ];
+                const stages = wasLifted
+                  ? [
+                      { delay: 0, duration: traverseDuration, transform: `translate3d(${targetLeft}px, ${transitTop}px, 0)` },
+                      { delay: traverseDuration, duration: descendDuration, transform: `translate3d(${targetLeft}px, ${targetTop}px, 0)` }
+                    ]
+                  : [
+                      { delay: 0, duration: liftDuration, transform: `translate3d(${startLeft}px, ${transitTop}px, 0)` },
+                      { delay: liftDuration, duration: traverseDuration, transform: `translate3d(${targetLeft}px, ${transitTop}px, 0)` },
+                      { delay: liftDuration + traverseDuration, duration: descendDuration, transform: `translate3d(${targetLeft}px, ${targetTop}px, 0)` }
+                    ];
                 stages.forEach(stage => {
                   setTimeout(() => {
                     clone.style.transition = `transform ${stage.duration}ms ease-in-out`;
@@ -1110,12 +1120,20 @@
                 return;
               }
 
-              const anim = clone.animate([
-                { transform: `translate3d(${startLeft}px, ${startTop}px, 0) scale(1) rotate(0deg)`, offset: 0 },
-                { transform: `translate3d(${startLeft}px, ${transitTop}px, 0)`, offset: 0.19 },
-                { transform: `translate3d(${targetLeft}px, ${transitTop}px, 0)`, offset: 0.68 },
-                { transform: `translate3d(${targetLeft}px, ${targetTop}px, 0)`, offset: 1 }
-              ], {
+              const keyframes = wasLifted
+                ? [
+                    { transform: `translate3d(${startLeft}px, ${startTop}px, 0)`, offset: 0 },
+                    { transform: `translate3d(${targetLeft}px, ${transitTop}px, 0)`, offset: 0.65 },
+                    { transform: `translate3d(${targetLeft}px, ${targetTop}px, 0)`, offset: 1 }
+                  ]
+                : [
+                    { transform: `translate3d(${startLeft}px, ${startTop}px, 0)`, offset: 0 },
+                    { transform: `translate3d(${startLeft}px, ${transitTop}px, 0)`, offset: 0.19 },
+                    { transform: `translate3d(${targetLeft}px, ${transitTop}px, 0)`, offset: 0.68 },
+                    { transform: `translate3d(${targetLeft}px, ${targetTop}px, 0)`, offset: 1 }
+                  ];
+
+              const anim = clone.animate(keyframes, {
                 duration: animationDuration,
                 delay: liftDelay,
                 easing: "cubic-bezier(0.22, 0.75, 0.32, 1)",
