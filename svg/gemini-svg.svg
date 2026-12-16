@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <defs>
+    <clipPath id="clip1"><circle cx="50" cy="50" r="48" /></clipPath>
+  </defs>
+  <g clip-path="url(#clip1)">
+    <rect x="0" y="0" width="50" height="100" fill="#3B72D4" />
+    <rect x="50" y="0" width="50" height="100" fill="#2E62C2" />
+    <polygon points="50,55 15,95 85,95" fill="#F4EDE2" />
+    <polygon points="50,55 50,95 85,95" fill="#EAE0D1" />
+    <circle cx="21" cy="45" r="7.5" fill="#1C1D2E" />
+    <circle cx="79" cy="45" r="7.5" fill="#1C1D2E" />
+    <ellipse cx="50" cy="59" rx="8.5" ry="6.5" fill="#1C1D2E" />
+    <circle cx="17" cy="60" r="3" fill="#2854A8" />
+    <circle cx="29" cy="61" r="3" fill="#2854A8" />
+    <circle cx="23" cy="69" r="3" fill="#2854A8" />
+    <circle cx="83" cy="60" r="3" fill="#224891" />
+    <circle cx="71" cy="61" r="3" fill="#224891" />
+    <circle cx="77" cy="69" r="3" fill="#224891" />
+  </g>
+</svg>

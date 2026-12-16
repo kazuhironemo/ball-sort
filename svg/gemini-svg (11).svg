@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <defs>
+    <clipPath id="clip10"><circle cx="50" cy="50" r="48" /></clipPath>
+  </defs>
+  <g clip-path="url(#clip10)">
+    <rect x="0" y="0" width="50" height="100" fill="#F25607" />
+    <rect x="50" y="0" width="50" height="100" fill="#E04400" />
+    <circle cx="50" cy="70" r="24" fill="#FFA812" />
+    <path d="M 50,46 A 24,24 0 0 1 74,70 A 24,24 0 0 1 50,94 Z" fill="#F59607" />
+    <path d="M 34,69 L 47,69 C 47,78 34,78 34,69 Z" fill="#FFF8EB" />
+    <path d="M 55,69 L 68,69 C 68,78 55,78 55,69 Z" fill="#F7EBD7" />
+    <path d="M 44,81 L 57,81 C 57,90 44,90 44,81 Z" fill="#FFF8EB" />
+    <circle cx="28" cy="40" r="23" fill="#FFC259" />
+    <circle cx="28" cy="40" r="12" fill="#FFF9ED" />
+    <circle cx="28" cy="40" r="6.5" fill="#211824" />
+    <circle cx="72" cy="40" r="23" fill="#F7B345" />
+    <circle cx="72" cy="40" r="12" fill="#F5EBD8" />
+    <circle cx="72" cy="40" r="6.5" fill="#211824" />
+    <path d="M 44,44 C 44,41 56,41 56,44 C 56,47 52,54 50,54 C 48,54 44,47 44,44 Z" fill="#472108" />
+  </g>
+</svg>
