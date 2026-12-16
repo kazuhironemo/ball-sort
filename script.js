@@ -490,6 +490,7 @@
       let history = [];
       let selectedTube = null;
       let moves = 0;
+      let activeAnimations = 0;
       let isAnimating = false;
       let pendingMoveQueue = [];
       let soundEnabled = true;
@@ -1026,8 +1027,12 @@
         const animationDuration = moveDuration;
         const animationInterval = 30;
 
+        activeAnimations++;
         isAnimating = true;
         selectedTube = null;
+        if (fromSlot) {
+          fromSlot.classList.remove("selected");
+        }
 
         const clones = [];
         if (toGlassRect && movingEls.length === moveCount) {
@@ -1067,8 +1072,11 @@
 
         const finishMove = () => {
           clones.forEach(({ clone }) => clone.remove());
-          isAnimating = false;
-          renderBoard();
+          activeAnimations = Math.max(0, activeAnimations - 1);
+          isAnimating = activeAnimations > 0;
+          if (!isAnimating) {
+            renderBoard();
+          }
 
           if (checkWin()) {
             pendingMoveQueue = [];
@@ -1203,15 +1211,7 @@
         }
 
         if (canMove(selectedTube, idx)) {
-          if (isAnimating) {
-            pendingMoveQueue.push({ from: selectedTube, to: idx });
-            const previousTube = selectedTube;
-            selectedTube = null;
-            updateTubeSelection(previousTube, null);
-            haptic(8);
-          } else {
-            executeMove(selectedTube, idx);
-          }
+          executeMove(selectedTube, idx);
         } else if (tubes[idx].length > 0) {
           // 置けない別の試験管をタップした場合は選択を切り替え
           const previousTube = selectedTube;
@@ -1232,12 +1232,13 @@
         for (const slot of slots) {
           const rect = slot.getBoundingClientRect();
           const padX = Math.min(12, rect.width * 0.3);
-          const padY = 22;
+          const padTop = Math.max(64, rect.width + 24);
+          const padBottom = 22;
           if (
             clientX >= rect.left - padX &&
             clientX <= rect.right + padX &&
-            clientY >= rect.top - padY &&
-            clientY <= rect.bottom + padY
+            clientY >= rect.top - padTop &&
+            clientY <= rect.bottom + padBottom
           ) {
             const centerX = rect.left + rect.width / 2;
             const distance = Math.abs(clientX - centerX);
@@ -1288,10 +1289,11 @@
       // 1手戻す
       btnUndo.addEventListener("click", () => {
         if (history.length === 0 || isAnimating) return;
+        updateTubeSelection(selectedTube, null);
+        selectedTube = null;
         const last = history.pop();
         const moved = tubes[last.to].splice(tubes[last.to].length - last.count, last.count);
         tubes[last.from].push(...moved);
-        selectedTube = null;
         moves = Math.max(0, moves - 1);
         playTone("drop");
         haptic(10);
