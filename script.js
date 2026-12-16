@@ -912,7 +912,7 @@
         if (!nextSlot) return;
         nextSlot.classList.add("selected");
         const glass = nextSlot.querySelector(".tube-glass");
-        const balls = nextSlot.querySelectorAll(".ball");
+        const balls = nextSlot.querySelectorAll('.ball:not([data-moving="true"])');
         if (glass && balls.length > 0) {
           positionLiftedBall(glass, balls[balls.length - 1]);
         }
@@ -1046,6 +1046,7 @@
             clone.style.height = `${ballSize}px`;
             clone.style.transform = `translate3d(${rect.left}px, ${rect.top}px, 0)`;
             document.body.appendChild(clone);
+            el.dataset.moving = "true";
             el.style.visibility = "hidden";
 
             const targetSlotIdx = dst.length + moveCount - 1 - i;
