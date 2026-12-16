@@ -36,19 +36,19 @@
         </button>
       </div>
       <div class="top-actions">
-        <button class="action-btn" id="btn-undo" disabled>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 14 4 9l5-5"></path>
-            <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"></path>
-          </svg>
-          1手戻す
-        </button>
         <button class="action-btn" id="btn-restart">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
             <path d="M3 3v5h5"></path>
           </svg>
           最初に戻る
+        </button>
+        <button class="action-btn" id="btn-undo" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 14 4 9l5-5"></path>
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"></path>
+          </svg>
+          1手戻す
         </button>
       </div>
     </header>
@@ -72,8 +72,7 @@
             <button class="seg-btn" data-tubes="14" data-capacity="4">14×4</button>
             <button class="seg-btn" data-tubes="12" data-capacity="4">12×4</button>
             <button class="seg-btn" data-tubes="10" data-capacity="8">10×8</button>
-            <button class="seg-btn" data-tubes="8" data-capacity="16">8×16</button>
-            <button class="seg-btn" data-tubes="12" data-capacity="8">12×8</button>
+            <button class="seg-btn" data-tubes="8" data-capacity="14">8×14</button>
           </div>
         </section>
         <section class="settings-section" id="position-settings">
@@ -83,8 +82,7 @@
             <option value="14x4">14×4</option>
             <option value="12x4">12×4</option>
             <option value="10x8">10×8</option>
-            <option value="8x16">8×16</option>
-            <option value="12x8">12×8</option>
+            <option value="8x14">8×14</option>
           </select>
           <div class="position-offset-control">
             <label for="position-tube-width">試験管の幅</label>
@@ -161,6 +159,6 @@
     </div>
   </div>
 
-  <script src="script.js?v=no-celebration-20261213"></script>
+  <script src="script.js?v=8x14-20261216"></script>
 </body>
 </html>

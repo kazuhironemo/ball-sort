@@ -4,8 +4,7 @@
         { tubes: 14, capacity: 4 },
         { tubes: 12, capacity: 4 },
         { tubes: 10, capacity: 8 },
-        { tubes: 8, capacity: 16 },
-        { tubes: 12, capacity: 8 }
+        { tubes: 8, capacity: 14 }
       ];
       const DEFAULT_MOVE_DURATION = 250;
       const MOVE_DURATION_MIN = 100;
@@ -981,6 +980,10 @@
           if (liftedBall) {
             positionLiftedBall(glass, liftedBall);
           }
+        });
+
+        existingSlots.forEach((slot, index) => {
+          if (index >= tubes.length) slot.remove();
         });
 
         moveCountEl.textContent = moves;
