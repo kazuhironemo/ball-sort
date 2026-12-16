@@ -888,9 +888,7 @@
         const tubeRimTop = glass.getBoundingClientRect().top - 5;
         const ballRect = ball.getBoundingClientRect();
         const scaleOffset = ballRect.height * 0.03;
-        const desiredLiftOffset = tubeRimTop - 5 - ballRect.bottom - scaleOffset;
-        const rowTop = glass.closest(".tube-row").getBoundingClientRect().top;
-        const liftOffset = Math.max(desiredLiftOffset, rowTop - ballRect.top);
+        const liftOffset = tubeRimTop - 5 - ballRect.bottom - scaleOffset;
         ball.style.setProperty("--lift-offset", `${liftOffset}px`);
         ball.classList.add("lifted");
       }
