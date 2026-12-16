@@ -1025,7 +1025,7 @@
         const ballSize = parseFloat(getComputedStyle(boardEl).getPropertyValue("--ball-size")) || 36;
         const ballGap = parseFloat(getComputedStyle(boardEl).getPropertyValue("--ball-gap")) || 3;
         const animationDuration = moveDuration;
-        const animationInterval = 30;
+        const animationInterval = 90;
 
         activeAnimations++;
         isAnimating = true;
