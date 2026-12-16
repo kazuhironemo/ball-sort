@@ -1015,7 +1015,7 @@
 
         const fromSlot = boardEl.querySelector(`.tube-slot[data-index="${fromIdx}"]`);
         const toSlot = boardEl.querySelector(`.tube-slot[data-index="${toIdx}"]`);
-        const fromBalls = fromSlot ? Array.from(fromSlot.querySelectorAll(".ball")) : [];
+        const fromBalls = fromSlot ? Array.from(fromSlot.querySelectorAll('.ball:not([data-moving="true"])')) : [];
         const movingEls = fromBalls.slice(fromBalls.length - moveCount);
 
         const toGlass = toSlot ? toSlot.querySelector(".tube-glass") : null;
