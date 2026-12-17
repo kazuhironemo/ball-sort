@@ -4,7 +4,7 @@
         { tubes: 14, capacity: 4 },
         { tubes: 12, capacity: 4 },
         { tubes: 10, capacity: 8 },
-        { tubes: 8, capacity: 14 }
+        { tubes: 8, capacity: 12 }
       ];
       const DEFAULT_MOVE_DURATION = 250;
       const MOVE_DURATION_MIN = 100;
@@ -492,6 +492,7 @@
       let activeAnimations = 0;
       let isAnimating = false;
       let pendingMoveQueue = [];
+      const pendingRenderTubes = new Set();
       let soundEnabled = true;
       let moveDuration = loadMoveDuration();
       let layoutPositions = loadLayoutPositions();
@@ -917,6 +918,60 @@
         }
       }
 
+      function renderTubeSlot(slot, idx) {
+        const tube = tubes[idx];
+        slot.className = "tube-slot";
+        if (selectedTube === idx) slot.classList.add("selected");
+        if (isTubeCompleted(tube)) slot.classList.add("completed");
+        let liftedBall = null;
+
+        let glass = slot.querySelector(".tube-glass");
+        if (!glass) {
+          glass = document.createElement("div");
+          glass.className = "tube-glass";
+          slot.appendChild(glass);
+        }
+        const existingBalls = Array.from(glass.querySelectorAll(".ball"));
+        const usedBalls = new Set();
+        tube.forEach((colorId, ballIdx) => {
+          let ball = existingBalls.find(candidate =>
+            !usedBalls.has(candidate) && Number(candidate.dataset.colorId) === colorId
+          );
+          if (!ball) {
+            ball = document.createElement("div");
+            ball.className = "ball";
+          }
+          delete ball.dataset.moving;
+          ball.style.visibility = "";
+          if (ball.dataset.colorId !== String(colorId) || ball.dataset.theme !== currentTheme) {
+            ball.dataset.colorId = String(colorId);
+            ball.dataset.theme = currentTheme;
+            ball.innerHTML = getBallSVG(colorId, currentTheme);
+          }
+          if (selectedTube === idx && ballIdx === tube.length - 1) {
+            liftedBall = ball;
+          }
+          glass.appendChild(ball);
+          usedBalls.add(ball);
+        });
+        existingBalls.forEach(ball => {
+          if (!usedBalls.has(ball)) ball.remove();
+        });
+
+        if (liftedBall) {
+          positionLiftedBall(glass, liftedBall);
+        }
+      }
+
+      function updateTubeElements(indices) {
+        indices.forEach((idx) => {
+          const slot = boardEl.querySelector(`.tube-slot[data-index="${idx}"]`);
+          if (slot) renderTubeSlot(slot, idx);
+        });
+        moveCountEl.textContent = moves;
+        btnUndo.disabled = history.length === 0 || isAnimating;
+      }
+
       // 盤面描画
       function renderBoard() {
         boardEl.classList.toggle("single-row", colorCount <= 7);
@@ -935,50 +990,12 @@
             slot = document.createElement("div");
             slot.dataset.index = idx;
           }
-          slot.className = "tube-slot";
-          if (selectedTube === idx) slot.classList.add("selected");
-          if (isTubeCompleted(tube)) slot.classList.add("completed");
-          let liftedBall = null;
-
-          let glass = slot.querySelector(".tube-glass");
-          if (!glass) {
-            glass = document.createElement("div");
-            glass.className = "tube-glass";
-            slot.appendChild(glass);
-          }
-          const existingBalls = Array.from(glass.querySelectorAll(".ball"));
-          const usedBalls = new Set();
-          tube.forEach((colorId, ballIdx) => {
-            let ball = existingBalls.find(candidate =>
-              !usedBalls.has(candidate) && Number(candidate.dataset.colorId) === colorId
-            );
-            if (!ball) {
-              ball = document.createElement("div");
-              ball.className = "ball";
-            }
-            if (ball.dataset.colorId !== String(colorId) || ball.dataset.theme !== currentTheme) {
-              ball.dataset.colorId = String(colorId);
-              ball.dataset.theme = currentTheme;
-              ball.innerHTML = getBallSVG(colorId, currentTheme);
-            }
-            if (selectedTube === idx && ballIdx === tube.length - 1) {
-              liftedBall = ball;
-            }
-            glass.appendChild(ball);
-            usedBalls.add(ball);
-          });
-          existingBalls.forEach(ball => {
-            if (!usedBalls.has(ball)) ball.remove();
-          });
+          renderTubeSlot(slot, idx);
 
           if (idx < splitIdx) {
             rowTopEl.appendChild(slot);
           } else {
             rowBottomEl.appendChild(slot);
-          }
-
-          if (liftedBall) {
-            positionLiftedBall(glass, liftedBall);
           }
         });
 
@@ -1032,6 +1049,8 @@
 
         activeAnimations++;
         isAnimating = true;
+        pendingRenderTubes.add(fromIdx);
+        pendingRenderTubes.add(toIdx);
         selectedTube = null;
         if (fromSlot) {
           fromSlot.classList.remove("selected");
@@ -1079,7 +1098,8 @@
           isAnimating = activeAnimations > 0;
           if (!isAnimating) {
             document.querySelectorAll(".flying-ball").forEach(el => el.remove());
-            renderBoard();
+            updateTubeElements(pendingRenderTubes);
+            pendingRenderTubes.clear();
           }
 
           if (checkWin()) {
