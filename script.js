@@ -943,6 +943,8 @@
           }
           delete ball.dataset.moving;
           ball.style.visibility = "";
+          ball.classList.remove("lifted");
+          ball.style.removeProperty("--lift-offset");
           if (ball.dataset.colorId !== String(colorId) || ball.dataset.theme !== currentTheme) {
             ball.dataset.colorId = String(colorId);
             ball.dataset.theme = currentTheme;
