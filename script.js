@@ -1075,10 +1075,10 @@
         playTone(wasCompleted ? "complete" : "drop");
 
         const finishMove = () => {
-          clones.forEach(({ clone }) => clone.remove());
           activeAnimations = Math.max(0, activeAnimations - 1);
           isAnimating = activeAnimations > 0;
           if (!isAnimating) {
+            document.querySelectorAll(".flying-ball").forEach(el => el.remove());
             renderBoard();
           }
 
