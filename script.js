@@ -3,6 +3,7 @@
       const PUZZLE_PRESETS = [
         { tubes: 14, capacity: 4 },
         { tubes: 12, capacity: 4 },
+        { tubes: 12, capacity: 6 },
         { tubes: 10, capacity: 8 },
         { tubes: 8, capacity: 12 }
       ];
