@@ -1022,6 +1022,105 @@
       }
 
       // 連続ボール一括移動＆アニメーション実行
+      let stopConfetti = null;
+
+      function launchConfetti() {
+        if (stopConfetti) {
+          stopConfetti();
+          stopConfetti = null;
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2000;";
+        document.body.appendChild(canvas);
+
+        const ctx = canvas.getContext("2d");
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.scale(dpr, dpr);
+
+        const colors = ["#ff7eb6", "#ffd166", "#7dd3fc", "#86efac", "#f9a8d4", "#fef08a", "#c4b5fd", "#ffffff"];
+        const particles = [];
+
+        function spawnBurst(count) {
+          const originX = width * (0.1 + Math.random() * 0.8);
+          const originY = height * (0.1 + Math.random() * 0.65);
+          for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 1.2 + Math.random() * 4.2;
+            particles.push({
+              x: originX,
+              y: originY,
+              w: 7 + Math.random() * 7,
+              h: 4 + Math.random() * 5,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 1.5,
+              gravity: 0.045 + Math.random() * 0.03,
+              rot: Math.random() * Math.PI * 2,
+              vRot: (Math.random() - 0.5) * 0.16,
+              sway: Math.random() * Math.PI * 2,
+              swaySpeed: 0.04 + Math.random() * 0.05,
+              color: colors[Math.floor(Math.random() * colors.length)]
+            });
+          }
+        }
+
+        spawnBurst(45);
+        spawnBurst(45);
+
+        let running = true;
+        let rafId = 0;
+        let lastBurstTime = performance.now();
+
+        function frame(now) {
+          if (!running) return;
+
+          if (now - lastBurstTime > 520) {
+            spawnBurst(26);
+            lastBurstTime = now;
+          }
+
+          ctx.clearRect(0, 0, width, height);
+
+          for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.sway += p.swaySpeed;
+            p.vy += p.gravity;
+            p.vx *= 0.99;
+            p.x += p.vx + Math.sin(p.sway) * 0.7;
+            p.y += p.vy;
+            p.rot += p.vRot;
+
+            if (p.y > height + 30 || p.x < -40 || p.x > width + 40) {
+              particles.splice(i, 1);
+              continue;
+            }
+
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, p.w * 0.5, p.h * 0.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          rafId = requestAnimationFrame(frame);
+        }
+
+        rafId = requestAnimationFrame(frame);
+
+        stopConfetti = () => {
+          running = false;
+          cancelAnimationFrame(rafId);
+          canvas.remove();
+        };
+      }
+
       function executeMove(fromIdx, toIdx) {
         if (!canMove(fromIdx, toIdx)) {
           triggerInvalidFeedback(toIdx);
@@ -1113,6 +1212,7 @@
               praiseTitleEl.textContent = PRAISE_MESSAGES[Math.floor(Math.random() * PRAISE_MESSAGES.length)];
               finalMovesEl.textContent = moves;
               winModal.classList.add("show");
+              launchConfetti();
             }, 180);
           } else {
             processMoveQueue();
@@ -1341,6 +1441,10 @@
       });
 
       btnNextStage.addEventListener("click", () => {
+        if (stopConfetti) {
+          stopConfetti();
+          stopConfetti = null;
+        }
         playTone("select");
         if (randomPuzzleMode) {
           startRandomPuzzle();
