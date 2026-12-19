@@ -1206,6 +1206,10 @@
 
           if (checkWin()) {
             pendingMoveQueue = [];
+            if (currentUser) {
+              currentUser.level += 1;
+              saveUserLevel(currentUser.id, currentUser.level);
+            }
             setTimeout(() => {
               playTone("win");
               haptic(40);
@@ -1446,7 +1450,9 @@
           stopConfetti = null;
         }
         playTone("select");
-        if (randomPuzzleMode) {
+        if (currentUser) {
+          startProblemByLevel(currentUser.level);
+        } else if (randomPuzzleMode) {
           startRandomPuzzle();
         } else {
           startNewGame(colorCount + EMPTY_TUBES, capacity);
@@ -1856,6 +1862,17 @@
 
       // --- Google スプレッドシート連携（ユーザー認証 & 問題取得） ---
       const SPREADSHEET_ID = "13TVa9oGLGVw_kXOFxmTzXumuTyQAbMIC33T1PO1IvEA";
+      const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbyLX5YjDiyJqjEe0bx8IwEP5cRjydsg7e9eNBh1dL8Bm7mbDvWHrm_C0jynHdaou6XMuA/exec";
+
+      function saveUserLevel(userId, newLevel) {
+        if (!GAS_WEBAPP_URL) return;
+        fetch(GAS_WEBAPP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ id: userId, level: newLevel })
+        }).catch(err => console.error("Failed to save level:", err));
+      }
       const loginModal = document.getElementById("login-modal");
       const loginUserSelect = document.getElementById("login-user");
       const loginPassInput = document.getElementById("login-pass");
