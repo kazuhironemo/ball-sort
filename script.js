@@ -1854,6 +1854,145 @@
         });
       }
 
+      // --- Google スプレッドシート連携（ユーザー認証 & 問題取得） ---
+      const SPREADSHEET_ID = "13TVa9oGLGVw_kXOFxmTzXumuTyQAbMIC33T1PO1IvEA";
+      const loginModal = document.getElementById("login-modal");
+      const loginUserSelect = document.getElementById("login-user");
+      const loginPassInput = document.getElementById("login-pass");
+      const loginErrorEl = document.getElementById("login-error");
+      const btnLogin = document.getElementById("btn-login");
+
+      let sheetUsers = [];
+      let sheetProblems = [];
+      let currentUser = null;
+
+      async function fetchSheetData(sheetName) {
+        const base = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:json`;
+        const url = sheetName ? `${base}&sheet=${encodeURIComponent(sheetName)}` : base;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        const match = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);?/);
+        if (!match) throw new Error("Invalid sheet response");
+        const json = JSON.parse(match[1]);
+        const rawCols = json.table.cols || [];
+        const rawRows = json.table.rows || [];
+        let cols = rawCols.map(c => (c.label || "").trim());
+        let dataStartIdx = 0;
+
+        if (cols.every(c => c === "") && rawRows.length > 0) {
+          cols = (rawRows[0].c || []).map(cell => (cell && cell.v !== null && cell.v !== undefined ? String(cell.v).trim() : ""));
+          dataStartIdx = 1;
+        }
+
+        const rows = rawRows.slice(dataStartIdx).map(r => {
+          const obj = {};
+          (r.c || []).forEach((cell, idx) => {
+            const key = cols[idx] || `col${idx}`;
+            obj[key] = cell ? (cell.v !== null && cell.v !== undefined ? cell.v : "") : "";
+          });
+          return obj;
+        });
+        return rows;
+      }
+
+      function parseProblemContent(row) {
+        const rawContent = String(row["問題内容"] ?? "").trim();
+        const parsed = JSON.parse(rawContent);
+        const tubesData = Array.isArray(parsed) ? parsed : parsed.tubes;
+        let cap = !Array.isArray(parsed) && parsed.capacity ? Number(parsed.capacity) : 0;
+        if (!cap && row["種類"]) {
+          const m = String(row["種類"]).match(/(\d+)\s*[x×*]\s*(\d+)/i);
+          if (m) {
+            const a = Number(m[1]);
+            const b = Number(m[2]);
+            cap = tubesData.length === a ? b : a;
+          }
+        }
+        if (!cap) {
+          cap = Math.max(4, ...tubesData.map(t => t.length));
+        }
+        return { tubes: tubesData, capacity: cap };
+      }
+
+      async function loadSpreadsheetData() {
+        try {
+          const [usersRows, problemsRows] = await Promise.all([
+            fetchSheetData(),
+            fetchSheetData("問題")
+          ]);
+          sheetUsers = usersRows.filter(u => String(u.ID || "").trim() !== "");
+          sheetProblems = problemsRows.filter(p => p["問題番号"] !== "" && p["問題内容"]);
+
+          loginUserSelect.innerHTML = "";
+          if (sheetUsers.length === 0) {
+            loginUserSelect.innerHTML = '<option value="">ユーザーが見つかりません</option>';
+            return;
+          }
+          sheetUsers.forEach((u, idx) => {
+            const opt = document.createElement("option");
+            opt.value = String(idx);
+            opt.textContent = String(u.ID);
+            loginUserSelect.appendChild(opt);
+          });
+        } catch (err) {
+          console.error(err);
+          loginUserSelect.innerHTML = '<option value="">読み込み失敗</option>';
+          loginErrorEl.textContent = "スプレッドシートの読み込みに失敗しました";
+        }
+      }
+
+      function startProblemByLevel(level) {
+        const target = sheetProblems.find(p => Number(p["問題番号"]) === Number(level));
+        if (!target) {
+          startRandomPuzzle();
+          return false;
+        }
+        const { tubes: t, capacity: c } = parseProblemContent(target);
+        capacity = c;
+        const uniqueColors = new Set(t.flat());
+        colorCount = Math.max(uniqueColors.size, t.length - EMPTY_TUBES);
+        tubes = t.map(tube => [...tube]);
+        initialTubes = tubes.map(tube => [...tube]);
+        history = [];
+        selectedTube = null;
+        moves = 0;
+        pendingMoveQueue = [];
+        activeAnimations = 0;
+        isAnimating = false;
+        pendingRenderTubes.clear();
+        winModal.classList.remove("show");
+        renderBoard();
+        return true;
+      }
+
+      btnLogin.addEventListener("click", () => {
+        loginErrorEl.textContent = "";
+        const idx = loginUserSelect.value;
+        if (idx === "" || !sheetUsers[Number(idx)]) {
+          loginErrorEl.textContent = "ユーザーを選択してください";
+          return;
+        }
+        const user = sheetUsers[Number(idx)];
+        const inputPass = loginPassInput.value.trim();
+        const actualPass = String(user.Pass ?? "").replace(/\.0$/, "");
+        if (inputPass !== actualPass) {
+          loginErrorEl.textContent = "パスワードが違います";
+          return;
+        }
+        currentUser = {
+          id: String(user.ID),
+          level: Number(user.Level) || 1
+        };
+        loginModal.classList.remove("show");
+        startProblemByLevel(currentUser.level);
+      });
+
+      loginPassInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") btnLogin.click();
+      });
+
       // 初期起動
       startRandomPuzzle();
+      loadSpreadsheetData();
     })();

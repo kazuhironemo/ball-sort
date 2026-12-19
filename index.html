@@ -161,6 +161,22 @@
     </div>
   </div>
 
-  <script src="script.js?v=8x14-20261216"></script>
+  <!-- ログインモーダル（初期画面） -->
+  <div class="modal-backdrop show" id="login-modal">
+    <div class="modal-card login-card">
+      <div class="modal-title">BALL SORT</div>
+      <div class="modal-caption">ユーザーを選択してパスワードを入力</div>
+      <div class="login-form">
+        <select id="login-user" class="login-input" aria-label="ユーザー選択">
+          <option value="">読み込み中...</option>
+        </select>
+        <input id="login-pass" class="login-input" type="password" inputmode="numeric" placeholder="パスワード" autocomplete="off" />
+        <div id="login-error" class="login-error" role="alert"></div>
+        <button class="modal-btn" id="btn-login" type="button">はじめる</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js?v=20261219-2"></script>
 </body>
 </html>

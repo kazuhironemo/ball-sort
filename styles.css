@@ -723,3 +723,34 @@
         font-size: clamp(8px, 2.7vw, 11px);
       }
     }
+
+    .login-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 18px;
+      text-align: left;
+    }
+
+    .login-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.85);
+      color: #f8fafc;
+      font-size: 16px;
+      outline: none;
+    }
+
+    .login-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+
+    .login-error {
+      min-height: 20px;
+      font-size: 13px;
+      color: #fca5a5;
+      text-align: center;
+    }
