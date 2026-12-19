@@ -971,7 +971,7 @@
           const slot = boardEl.querySelector(`.tube-slot[data-index="${idx}"]`);
           if (slot) renderTubeSlot(slot, idx);
         });
-        moveCountEl.textContent = moves;
+        if (moveCountEl) moveCountEl.textContent = moves;
         btnUndo.disabled = history.length === 0 || isAnimating;
       }
 
@@ -1006,7 +1006,7 @@
           if (index >= tubes.length) slot.remove();
         });
 
-        moveCountEl.textContent = moves;
+        if (moveCountEl) moveCountEl.textContent = moves;
         btnUndo.disabled = history.length === 0 || isAnimating;
       }
 
@@ -1962,6 +1962,8 @@
         isAnimating = false;
         pendingRenderTubes.clear();
         winModal.classList.remove("show");
+        const levelDisplayEl = document.getElementById("level-display");
+        if (levelDisplayEl) levelDisplayEl.textContent = level;
         renderBoard();
         return true;
       }
