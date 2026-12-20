@@ -681,6 +681,7 @@
 
       positionPresetInput.addEventListener("change", updatePositionEditor);
       positionTubeWidthInput.addEventListener("input", () => updatePositionSetting("width", positionTubeWidthInput));
+      positionTubeWidthInput.addEventListener("change", () => updatePositionSetting("width", positionTubeWidthInput));
       positionTopOffsetInput.addEventListener("input", () => updatePositionSetting("top", positionTopOffsetInput));
       positionBottomOffsetInput.addEventListener("input", () => updatePositionSetting("bottom", positionBottomOffsetInput));
       positionResetBtn.addEventListener("click", () => {

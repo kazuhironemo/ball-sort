@@ -545,8 +545,9 @@
     .range-control input[type="range"] {
       flex: 1;
       min-width: 0;
-      min-height: 32px;
+      min-height: 36px;
       accent-color: var(--accent);
+      touch-action: none;
     }
 
     .range-control output {
