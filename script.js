@@ -657,7 +657,7 @@
 
         if (selectedPositionKey === getPositionKey(tubes.length, capacity)) {
           updateResponsiveMetrics();
-          applyCurrentLayoutOffsets();
+          renderBoard();
         }
       }
 
