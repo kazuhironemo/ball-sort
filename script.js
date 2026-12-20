@@ -1867,8 +1867,9 @@
 
       function saveUserLevel(userId, newLevel) {
         if (!GAS_WEBAPP_URL) return;
-        const url = `${GAS_WEBAPP_URL}?id=${encodeURIComponent(userId)}&level=${encodeURIComponent(newLevel)}`;
-        fetch(url, { mode: "no-cors" }).catch(err => console.error("Failed to save level:", err));
+        const url = `${GAS_WEBAPP_URL}?id=${encodeURIComponent(userId)}&level=${encodeURIComponent(newLevel)}&t=${Date.now()}`;
+        const img = new Image();
+        img.src = url;
       }
       const loginModal = document.getElementById("login-modal");
       const loginUserSelect = document.getElementById("login-user");
