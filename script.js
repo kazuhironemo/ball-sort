@@ -1221,7 +1221,8 @@
         const movedBalls = src.splice(src.length - moveCount, moveCount);
         dst.push(...movedBalls);
         moves++;
-        haptic(14);
+        const isWin = checkWin();
+        haptic(isWin ? 40 : 14);
 
         const wasCompleted = isTubeCompleted(dst);
         playTone(wasCompleted ? "complete" : "drop");
@@ -1235,7 +1236,7 @@
             pendingRenderTubes.clear();
           }
 
-          if (checkWin()) {
+          if (isWin) {
             pendingMoveQueue = [];
             if (currentUser) {
               currentUser.level += 1;
@@ -1243,7 +1244,6 @@
             }
             setTimeout(() => {
               playTone("win");
-              haptic(40);
               praiseTitleEl.textContent = PRAISE_MESSAGES[Math.floor(Math.random() * PRAISE_MESSAGES.length)];
               finalMovesEl.textContent = moves;
               winModal.classList.add("show");
