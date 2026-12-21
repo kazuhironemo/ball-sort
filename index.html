@@ -65,17 +65,6 @@
         <button class="settings-close" id="settings-close">ゲームに戻る</button>
       </div>
       <div class="settings-content">
-        <section class="settings-section">
-          <h3>試験管の数</h3>
-          <div class="seg-row" id="color-count-bar">
-            <button class="seg-btn active" data-random-puzzle="true">ランダム</button>
-            <button class="seg-btn" data-tubes="14" data-capacity="4">14×4</button>
-            <button class="seg-btn" data-tubes="12" data-capacity="4">12×4</button>
-            <button class="seg-btn" data-tubes="12" data-capacity="6">12×6</button>
-            <button class="seg-btn" data-tubes="10" data-capacity="8">10×8</button>
-            <button class="seg-btn" data-tubes="8" data-capacity="12">8×12</button>
-          </div>
-        </section>
         <section class="settings-section" id="position-settings">
           <h3>構成ごとの表示位置</h3>
           <label class="position-preset-label" for="position-preset">調整する構成</label>
@@ -115,6 +104,20 @@
             <div class="range-control">
               <input id="position-bottom-offset" type="range" min="-20" max="20" step="1" value="0" />
               <output id="position-bottom-offset-value" for="position-bottom-offset">0%</output>
+            </div>
+          </div>
+          <div class="position-offset-control">
+            <label for="position-side-padding">左右の余白</label>
+            <div class="range-control">
+              <input id="position-side-padding" type="range" min="0" max="40" step="1" value="12" />
+              <output id="position-side-padding-value" for="position-side-padding">12px</output>
+            </div>
+          </div>
+          <div class="position-offset-control" id="position-row-gap-control">
+            <label for="position-row-gap">上下間の幅</label>
+            <div class="range-control">
+              <input id="position-row-gap" type="range" min="0" max="60" step="1" value="16" />
+              <output id="position-row-gap-value" for="position-row-gap">16px</output>
             </div>
           </div>
           <div class="range-settings">

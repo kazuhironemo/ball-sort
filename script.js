@@ -531,6 +531,11 @@
       const positionTopOffsetValue = document.getElementById("position-top-offset-value");
       const positionBottomOffsetValue = document.getElementById("position-bottom-offset-value");
       const positionBottomControl = document.getElementById("position-bottom-control");
+      const positionSidePaddingInput = document.getElementById("position-side-padding");
+      const positionSidePaddingValue = document.getElementById("position-side-padding-value");
+      const positionRowGapInput = document.getElementById("position-row-gap");
+      const positionRowGapValue = document.getElementById("position-row-gap-value");
+      const positionRowGapControl = document.getElementById("position-row-gap-control");
       const positionResetBtn = document.getElementById("position-reset");
       const positionStatus = document.getElementById("position-status");
 
@@ -555,7 +560,9 @@
         return {
           top: Number.isInteger(saved.top) ? saved.top : 0,
           bottom: Number.isInteger(saved.bottom) ? saved.bottom : 0,
-          width: Number.isInteger(saved.width) ? saved.width : TUBE_WIDTH_MAX_PERCENT
+          width: Number.isInteger(saved.width) ? saved.width : TUBE_WIDTH_MAX_PERCENT,
+          sidePadding: Number.isInteger(saved.sidePadding) ? saved.sidePadding : 12,
+          rowGap: Number.isInteger(saved.rowGap) ? saved.rowGap : 16
         };
       }
 
@@ -652,6 +659,12 @@
         positionBottomOffsetValue.textContent = `${offsets.bottom}%`;
         positionBottomOffsetInput.disabled = singleRow;
         positionBottomControl.classList.toggle("disabled", singleRow);
+        positionSidePaddingInput.value = String(offsets.sidePadding);
+        positionSidePaddingValue.textContent = `${offsets.sidePadding}px`;
+        positionRowGapInput.value = String(offsets.rowGap);
+        positionRowGapValue.textContent = `${offsets.rowGap}px`;
+        positionRowGapInput.disabled = singleRow;
+        positionRowGapControl.classList.toggle("disabled", singleRow);
         positionStatus.textContent = "";
         renderPositionPreview();
 
@@ -663,8 +676,18 @@
 
       function updatePositionSetting(setting, input) {
         const value = Number(input.value);
-        const min = setting === "width" ? TUBE_WIDTH_MIN_PERCENT : POSITION_OFFSET_MIN;
-        const max = setting === "width" ? TUBE_WIDTH_MAX_PERCENT : POSITION_OFFSET_MAX;
+        let min = POSITION_OFFSET_MIN;
+        let max = POSITION_OFFSET_MAX;
+        if (setting === "width") {
+          min = TUBE_WIDTH_MIN_PERCENT;
+          max = TUBE_WIDTH_MAX_PERCENT;
+        } else if (setting === "sidePadding") {
+          min = 0;
+          max = 40;
+        } else if (setting === "rowGap") {
+          min = 0;
+          max = 60;
+        }
         if (!Number.isInteger(value) || value < min || value > max) {
           console.error(`Invalid ${setting} display setting: ${input.value}.`);
           positionStatus.textContent = "表示設定の値が正しくありません。";
@@ -684,8 +707,12 @@
       positionTubeWidthInput.addEventListener("change", () => updatePositionSetting("width", positionTubeWidthInput));
       positionTopOffsetInput.addEventListener("input", () => updatePositionSetting("top", positionTopOffsetInput));
       positionBottomOffsetInput.addEventListener("input", () => updatePositionSetting("bottom", positionBottomOffsetInput));
+      positionSidePaddingInput.addEventListener("input", () => updatePositionSetting("sidePadding", positionSidePaddingInput));
+      positionSidePaddingInput.addEventListener("change", () => updatePositionSetting("sidePadding", positionSidePaddingInput));
+      positionRowGapInput.addEventListener("input", () => updatePositionSetting("rowGap", positionRowGapInput));
+      positionRowGapInput.addEventListener("change", () => updatePositionSetting("rowGap", positionRowGapInput));
       positionResetBtn.addEventListener("click", () => {
-        layoutPositions[selectedPositionKey] = { top: 0, bottom: 0, width: TUBE_WIDTH_MAX_PERCENT };
+        layoutPositions[selectedPositionKey] = { top: 0, bottom: 0, width: TUBE_WIDTH_MAX_PERCENT, sidePadding: 12, rowGap: 16 };
         updatePositionEditor();
         saveLayoutPositions();
       });
@@ -837,15 +864,18 @@
         const totalTubes = tubes.length;
         const singleRow = colorCount <= 7;
         const perRow = singleRow ? totalTubes : Math.ceil(totalTubes / 2);
+        const offsets = getLayoutOffsets(getPositionKey(totalTubes, capacity));
+        boardEl.style.paddingLeft = `${offsets.sidePadding}px`;
+        boardEl.style.paddingRight = `${offsets.sidePadding}px`;
         const boardRect = boardEl.getBoundingClientRect();
-        const availW = Math.max(0, boardRect.width);
+        const availW = Math.max(0, boardRect.width - offsets.sidePadding * 2);
         const availH = Math.max(0, boardRect.height - 4);
         const compactRows = capacity === 4 && (totalTubes === 12 || totalTubes === 14);
 
         const minimumTubeSpacing = 5;
         const maxTubeWByWidth = Math.floor((availW - minimumTubeSpacing * (perRow - 1)) / perRow);
         const maxSlotW = Math.max(1, Math.min(68, maxTubeWByWidth));
-        const widthPercent = getLayoutOffsets(getPositionKey(totalTubes, capacity)).width;
+        const widthPercent = offsets.width;
         const tubeW = Math.max(1, Math.floor(maxSlotW * widthPercent / 100));
         const maxBallSizeByW = Math.max(1, tubeW - 6);
         const ballGap = 1;
@@ -868,7 +898,7 @@
           return;
         }
 
-        const rowGap = compactRows ? Math.max(12, Math.min(24, Math.round(boardRect.height * 0.022))) : 0;
+        const rowGap = offsets.rowGap;
         const rowHeight = Math.floor((availH - rowGap) / 2);
         let liftSpace = Math.max(Math.round(tubeW * 0.72), 20);
         let ballSize = Math.max(1, Math.min(59, maxBallSizeByW,
@@ -1493,7 +1523,8 @@
       });
 
       // 試験管数・ボール数切り替え
-      document.getElementById("color-count-bar").addEventListener("click", (e) => {
+      const colorCountBar = document.getElementById("color-count-bar");
+      if (colorCountBar) colorCountBar.addEventListener("click", (e) => {
         const btn = e.target.closest(".seg-btn");
         if (!btn || isAnimating) return;
 
