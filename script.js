@@ -641,9 +641,17 @@
         positionPreviewBottomRow.style.setProperty("--row-offset-y", `${Math.round(previewHeight * offsets.bottom / 100)}px`);
       }
 
+      function parsePositionKey(key) {
+        const found = PUZZLE_PRESETS.find(item => getPositionKey(item.tubes, item.capacity) === key);
+        if (found) return found;
+        const m = String(key).match(/^(\d+)x(\d+)$/);
+        if (m) return { tubes: Number(m[1]), capacity: Number(m[2]) };
+        return null;
+      }
+
       function updatePositionEditor() {
         selectedPositionKey = positionPresetInput.value;
-        const preset = PUZZLE_PRESETS.find(item => getPositionKey(item.tubes, item.capacity) === selectedPositionKey);
+        const preset = parsePositionKey(selectedPositionKey);
         if (!preset) {
           console.error(`Unknown display-position preset: ${selectedPositionKey}.`);
           return;
