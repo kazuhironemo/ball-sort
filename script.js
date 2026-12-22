@@ -1981,11 +1981,40 @@
         return { tubes: tubesData, capacity: cap };
       }
 
+      function fetchGasJsonp(params) {
+        return new Promise((resolve, reject) => {
+          const cbName = `__gasCb_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+          const script = document.createElement("script");
+          const query = new URLSearchParams({ ...params, callback: cbName, t: String(Date.now()) });
+          const timer = setTimeout(() => {
+            cleanup();
+            reject(new Error("GAS request timeout"));
+          }, 15000);
+
+          function cleanup() {
+            clearTimeout(timer);
+            delete window[cbName];
+            script.remove();
+          }
+
+          window[cbName] = (data) => {
+            cleanup();
+            resolve(data);
+          };
+
+          script.onerror = () => {
+            cleanup();
+            reject(new Error("GAS script load error"));
+          };
+
+          script.src = `${GAS_WEBAPP_URL}?${query.toString()}`;
+          document.head.appendChild(script);
+        });
+      }
+
       async function loadSpreadsheetData() {
         try {
-          const res = await fetch(`${GAS_WEBAPP_URL}?action=init`);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
+          const data = await fetchGasJsonp({ action: "init" });
           if (!data || !data.ok) throw new Error((data && data.error) || "Failed to load");
 
           sheetUsers = (data.users || []).map(id => ({ ID: id }));
@@ -2059,9 +2088,7 @@
         const inputPass = loginPassInput.value.trim();
         btnLogin.disabled = true;
         try {
-          const url = `${GAS_WEBAPP_URL}?action=login&id=${encodeURIComponent(userId)}&pass=${encodeURIComponent(inputPass)}`;
-          const res = await fetch(url);
-          const data = await res.json();
+          const data = await fetchGasJsonp({ action: "login", id: userId, pass: inputPass });
           if (!data || !data.ok) {
             loginErrorEl.textContent = (data && data.error) || "パスワードが違います";
             return;
