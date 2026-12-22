@@ -1986,6 +1986,19 @@
           sheetUsers = usersRows.filter(u => String(u.ID || "").trim() !== "");
           sheetProblems = problemsRows.filter(p => p["問題番号"] !== "" && p["問題内容"]);
 
+          // スプレッドシートの「種類」列にある構成をプルダウンに追加
+          sheetProblems.forEach(p => {
+            const m = String(p["種類"] || "").match(/(\d+)\s*[x×*]\s*(\d+)/i);
+            if (!m) return;
+            const key = `${Number(m[1])}x${Number(m[2])}`;
+            if (!Array.from(positionPresetInput.options).some(opt => opt.value === key)) {
+              const opt = document.createElement("option");
+              opt.value = key;
+              opt.textContent = `${Number(m[1])}×${Number(m[2])}`;
+              positionPresetInput.appendChild(opt);
+            }
+          });
+
           loginUserSelect.innerHTML = "";
           if (sheetUsers.length === 0) {
             loginUserSelect.innerHTML = '<option value="">ユーザーが見つかりません</option>';
