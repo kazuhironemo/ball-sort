@@ -1983,12 +1983,13 @@
 
       async function loadSpreadsheetData() {
         try {
-          const [usersRows, problemsRows] = await Promise.all([
-            fetchSheetData(),
-            fetchSheetData("問題")
-          ]);
-          sheetUsers = usersRows.filter(u => String(u.ID || "").trim() !== "");
-          sheetProblems = problemsRows.filter(p => p["問題番号"] !== "" && p["問題内容"]);
+          const res = await fetch(`${GAS_WEBAPP_URL}?action=init`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          if (!data.ok) throw new Error(data.error || "Failed to load");
+
+          sheetUsers = (data.users || []).map(id => ({ ID: id }));
+          sheetProblems = (data.problems || []).filter(p => p["問題番号"] !== "" && p["問題内容"]);
 
           // スプレッドシートの「種類」列にある構成をプルダウンに追加
           sheetProblems.forEach(p => {
@@ -2047,26 +2048,36 @@
         return true;
       }
 
-      btnLogin.addEventListener("click", () => {
+      btnLogin.addEventListener("click", async () => {
         loginErrorEl.textContent = "";
         const idx = loginUserSelect.value;
         if (idx === "" || !sheetUsers[Number(idx)]) {
           loginErrorEl.textContent = "ユーザーを選択してください";
           return;
         }
-        const user = sheetUsers[Number(idx)];
+        const userId = String(sheetUsers[Number(idx)].ID);
         const inputPass = loginPassInput.value.trim();
-        const actualPass = String(user.Pass ?? "").replace(/\.0$/, "");
-        if (inputPass !== actualPass) {
-          loginErrorEl.textContent = "パスワードが違います";
-          return;
+        btnLogin.disabled = true;
+        try {
+          const url = `${GAS_WEBAPP_URL}?action=login&id=${encodeURIComponent(userId)}&pass=${encodeURIComponent(inputPass)}`;
+          const res = await fetch(url);
+          const data = await res.json();
+          if (!data.ok) {
+            loginErrorEl.textContent = data.error || "パスワードが違います";
+            return;
+          }
+          currentUser = {
+            id: userId,
+            level: Number(data.level) || 1
+          };
+          loginModal.classList.remove("show");
+          startProblemByLevel(currentUser.level);
+        } catch (err) {
+          console.error(err);
+          loginErrorEl.textContent = "ログイン確認に失敗しました";
+        } finally {
+          btnLogin.disabled = false;
         }
-        currentUser = {
-          id: String(user.ID),
-          level: Number(user.Level) || 1
-        };
-        loginModal.classList.remove("show");
-        startProblemByLevel(currentUser.level);
       });
 
       loginPassInput.addEventListener("keydown", (e) => {
