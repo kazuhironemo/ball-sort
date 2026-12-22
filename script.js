@@ -64,10 +64,9 @@
           }
 
           const positions = {};
-          for (const preset of PUZZLE_PRESETS) {
-            const key = getPositionKey(preset.tubes, preset.capacity);
+          for (const key of Object.keys(parsed)) {
+            if (!/^\d+x\d+$/.test(key)) continue;
             const savedPosition = parsed[key];
-            if (savedPosition === undefined) continue;
             if (!savedPosition || typeof savedPosition !== "object" || Array.isArray(savedPosition)) {
               console.error(`Invalid saved display position for ${key}.`);
               continue;
@@ -80,7 +79,6 @@
               && widthPercent <= TUBE_WIDTH_MAX_PERCENT) {
               positions[key].width = widthPercent;
             } else {
-              console.error(`Invalid saved tube width for ${key}.`);
               positions[key].width = TUBE_WIDTH_MAX_PERCENT;
             }
 
@@ -89,9 +87,15 @@
               if (Number.isInteger(offset) && offset >= POSITION_OFFSET_MIN && offset <= POSITION_OFFSET_MAX) {
                 positions[key][row] = offset;
               } else {
-                console.error(`Invalid saved ${row} display offset for ${key}.`);
                 positions[key][row] = 0;
               }
+            }
+
+            if (Number.isInteger(savedPosition.sidePadding) && savedPosition.sidePadding >= 0 && savedPosition.sidePadding <= 40) {
+              positions[key].sidePadding = savedPosition.sidePadding;
+            }
+            if (Number.isInteger(savedPosition.rowGap) && savedPosition.rowGap >= 0 && savedPosition.rowGap <= 60) {
+              positions[key].rowGap = savedPosition.rowGap;
             }
           }
           return positions;
@@ -2068,6 +2072,38 @@
       loginPassInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter") btnLogin.click();
       });
+
+      const btnHint = document.getElementById("btn-hint");
+      const hintModal = document.getElementById("hint-modal");
+      const hintTextEl = document.getElementById("hint-text");
+      const btnCloseHint = document.getElementById("btn-close-hint");
+
+      if (btnHint && hintModal && hintTextEl && btnCloseHint) {
+        btnHint.addEventListener("click", () => {
+          playTone("select");
+          let hintText = "この問題にはヒントがありません。";
+          if (history.length > 0) {
+            hintText = "ヒントは1手目（最初に戻るを押した状態）のみ確認できます。";
+          } else if (currentUser) {
+            const target = sheetProblems.find(p => Number(p["問題番号"]) === Number(currentUser.level));
+            if (target) {
+              const rawHint = target["ヒント"] ?? target["hint"] ?? "";
+              if (String(rawHint).trim() !== "") {
+                hintText = String(rawHint).trim();
+              }
+            }
+          }
+          hintTextEl.textContent = hintText;
+          hintModal.classList.add("show");
+        });
+
+        btnCloseHint.addEventListener("click", () => {
+          hintModal.classList.remove("show");
+        });
+        hintModal.addEventListener("click", (e) => {
+          if (e.target === hintModal) hintModal.classList.remove("show");
+        });
+      }
 
       // 初期起動
       startRandomPuzzle();

@@ -50,6 +50,14 @@
           </svg>
           1手戻す
         </button>
+        <button class="action-btn" id="btn-hint">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18h6"></path>
+            <path d="M10 22h4"></path>
+            <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"></path>
+          </svg>
+          ヒント
+        </button>
       </div>
     </header>
 
@@ -162,6 +170,15 @@
       <div class="modal-caption">ステージクリア！</div>
       <div class="modal-sub">クリア手数：<strong id="final-moves">0</strong> 手</div>
       <button class="modal-btn" id="btn-next-stage">次の問題へ</button>
+    </div>
+  </div>
+
+  <!-- ヒントモーダル -->
+  <div class="modal-backdrop" id="hint-modal">
+    <div class="modal-card">
+      <div class="modal-title">1手目のヒント</div>
+      <div class="modal-sub" id="hint-text" style="white-space: pre-wrap; line-height: 1.6; margin-top: 12px;"></div>
+      <button class="modal-btn" id="btn-close-hint" type="button">とじる</button>
     </div>
   </div>
 

@@ -226,6 +226,7 @@
       height: var(--tube-h, 176px);
       cursor: pointer;
       touch-action: none;
+      contain: layout style;
     }
 
     /* ガラス試験管 */
@@ -301,10 +302,7 @@
       border-radius: 50%;
       position: relative;
       flex: 0 0 auto;
-      box-shadow:
-        inset -3px -4px 7px rgba(0, 0, 0, 0.45),
-        inset 2px 3px 5px rgba(255, 255, 255, 0.45),
-        0 2px 4px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 2px 3px rgba(0, 0, 0, 0.35);
       transition: none;
       overflow: hidden;
       pointer-events: none;
@@ -343,6 +341,7 @@
       top: 0;
       z-index: 999;
       pointer-events: none;
+      will-change: transform;
       margin: 0;
       will-change: transform;
       transition: none;
