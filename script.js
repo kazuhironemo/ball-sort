@@ -1496,9 +1496,13 @@
 
       settingsOpenBtn.addEventListener("click", () => {
         const currentPositionKey = getPositionKey(tubes.length, capacity);
-        if (PUZZLE_PRESETS.some(preset => getPositionKey(preset.tubes, preset.capacity) === currentPositionKey)) {
-          positionPresetInput.value = currentPositionKey;
+        if (!Array.from(positionPresetInput.options).some(opt => opt.value === currentPositionKey)) {
+          const opt = document.createElement("option");
+          opt.value = currentPositionKey;
+          opt.textContent = `${tubes.length}×${capacity}`;
+          positionPresetInput.appendChild(opt);
         }
+        positionPresetInput.value = currentPositionKey;
         settingsScreen.classList.add("open");
         settingsScreen.setAttribute("aria-hidden", "false");
         updatePositionEditor();
