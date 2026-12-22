@@ -1227,7 +1227,10 @@
         const wasCompleted = isTubeCompleted(dst);
         playTone(wasCompleted ? "complete" : "drop");
 
+        let moveFinished = false;
         const finishMove = () => {
+          if (moveFinished) return;
+          moveFinished = true;
           activeAnimations = Math.max(0, activeAnimations - 1);
           isAnimating = activeAnimations > 0;
           if (!isAnimating) {
@@ -1465,6 +1468,7 @@
       // やり直し
       btnRestart.addEventListener("click", () => {
         if (isAnimating) return;
+        document.querySelectorAll(".flying-ball").forEach(el => el.remove());
         tubes = initialTubes.map(t => [...t]);
         history = [];
         selectedTube = null;
