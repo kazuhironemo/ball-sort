@@ -97,6 +97,9 @@
             if (Number.isInteger(savedPosition.rowGap) && savedPosition.rowGap >= 0 && savedPosition.rowGap <= 60) {
               positions[key].rowGap = savedPosition.rowGap;
             }
+            if (Number.isInteger(savedPosition.height) && savedPosition.height >= 50 && savedPosition.height <= 100) {
+              positions[key].height = savedPosition.height;
+            }
           }
           return positions;
         } catch (error) {
@@ -530,6 +533,8 @@
       const positionPreviewBottomRow = document.getElementById("position-preview-bottom");
       const positionTubeWidthInput = document.getElementById("position-tube-width");
       const positionTubeWidthValue = document.getElementById("position-tube-width-value");
+      const positionTubeHeightInput = document.getElementById("position-tube-height");
+      const positionTubeHeightValue = document.getElementById("position-tube-height-value");
       const positionTopOffsetInput = document.getElementById("position-top-offset");
       const positionBottomOffsetInput = document.getElementById("position-bottom-offset");
       const positionTopOffsetValue = document.getElementById("position-top-offset-value");
@@ -565,6 +570,7 @@
           top: Number.isInteger(saved.top) ? saved.top : 0,
           bottom: Number.isInteger(saved.bottom) ? saved.bottom : 0,
           width: Number.isInteger(saved.width) ? saved.width : TUBE_WIDTH_MAX_PERCENT,
+          height: Number.isInteger(saved.height) ? saved.height : 100,
           sidePadding: Number.isInteger(saved.sidePadding) ? saved.sidePadding : 12,
           rowGap: Number.isInteger(saved.rowGap) ? saved.rowGap : 16
         };
@@ -665,6 +671,8 @@
         const singleRow = preset.tubes - EMPTY_TUBES <= 7;
         positionTubeWidthInput.value = String(offsets.width);
         positionTubeWidthValue.textContent = `${offsets.width}%`;
+        positionTubeHeightInput.value = String(offsets.height);
+        positionTubeHeightValue.textContent = `${offsets.height}%`;
         positionTopOffsetInput.value = String(offsets.top);
         positionBottomOffsetInput.value = String(offsets.bottom);
         positionTopOffsetValue.textContent = `${offsets.top}%`;
@@ -690,7 +698,7 @@
         const value = Number(input.value);
         let min = POSITION_OFFSET_MIN;
         let max = POSITION_OFFSET_MAX;
-        if (setting === "width") {
+        if (setting === "width" || setting === "height") {
           min = TUBE_WIDTH_MIN_PERCENT;
           max = TUBE_WIDTH_MAX_PERCENT;
         } else if (setting === "sidePadding") {
@@ -717,6 +725,8 @@
       positionPresetInput.addEventListener("change", updatePositionEditor);
       positionTubeWidthInput.addEventListener("input", () => updatePositionSetting("width", positionTubeWidthInput));
       positionTubeWidthInput.addEventListener("change", () => updatePositionSetting("width", positionTubeWidthInput));
+      positionTubeHeightInput.addEventListener("input", () => updatePositionSetting("height", positionTubeHeightInput));
+      positionTubeHeightInput.addEventListener("change", () => updatePositionSetting("height", positionTubeHeightInput));
       positionTopOffsetInput.addEventListener("input", () => updatePositionSetting("top", positionTopOffsetInput));
       positionBottomOffsetInput.addEventListener("input", () => updatePositionSetting("bottom", positionBottomOffsetInput));
       positionSidePaddingInput.addEventListener("input", () => updatePositionSetting("sidePadding", positionSidePaddingInput));
@@ -881,7 +891,7 @@
         boardEl.style.paddingRight = `${offsets.sidePadding}px`;
         const boardRect = boardEl.getBoundingClientRect();
         const availW = Math.max(0, boardRect.width - offsets.sidePadding * 2);
-        const availH = Math.max(0, boardRect.height - 4);
+        const availH = Math.max(0, (boardRect.height - 4) * offsets.height / 100);
         const compactRows = capacity === 4 && (totalTubes === 12 || totalTubes === 14);
 
         const minimumTubeSpacing = 5;
