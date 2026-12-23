@@ -1981,44 +1981,14 @@
         return { tubes: tubesData, capacity: cap };
       }
 
-      function fetchGasJsonp(params) {
-        return new Promise((resolve, reject) => {
-          const cbName = `__gasCb_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
-          const script = document.createElement("script");
-          const query = new URLSearchParams({ ...params, callback: cbName, t: String(Date.now()) });
-          const timer = setTimeout(() => {
-            cleanup();
-            reject(new Error("GAS request timeout"));
-          }, 15000);
-
-          function cleanup() {
-            clearTimeout(timer);
-            delete window[cbName];
-            script.remove();
-          }
-
-          window[cbName] = (data) => {
-            cleanup();
-            resolve(data);
-          };
-
-          script.onerror = () => {
-            cleanup();
-            reject(new Error("GAS script load error"));
-          };
-
-          script.src = `${GAS_WEBAPP_URL}?${query.toString()}`;
-          document.head.appendChild(script);
-        });
-      }
-
       async function loadSpreadsheetData() {
         try {
-          const data = await fetchGasJsonp({ action: "init" });
-          if (!data || !data.ok) throw new Error((data && data.error) || "Failed to load");
-
-          sheetUsers = (data.users || []).map(id => ({ ID: id }));
-          sheetProblems = (data.problems || []).filter(p => p["問題番号"] !== "" && p["問題内容"]);
+          const [usersRows, problemsRows] = await Promise.all([
+            fetchSheetData(),
+            fetchSheetData("問題")
+          ]);
+          sheetUsers = usersRows.filter(u => String(u.ID || "").trim() !== "");
+          sheetProblems = problemsRows.filter(p => p["問題番号"] !== "" && p["問題内容"]);
 
           // スプレッドシートの「種類」列にある構成をプルダウンに追加
           sheetProblems.forEach(p => {
@@ -2077,34 +2047,26 @@
         return true;
       }
 
-      btnLogin.addEventListener("click", async () => {
+      btnLogin.addEventListener("click", () => {
         loginErrorEl.textContent = "";
         const idx = loginUserSelect.value;
         if (idx === "" || !sheetUsers[Number(idx)]) {
           loginErrorEl.textContent = "ユーザーを選択してください";
           return;
         }
-        const userId = String(sheetUsers[Number(idx)].ID);
+        const user = sheetUsers[Number(idx)];
         const inputPass = loginPassInput.value.trim();
-        btnLogin.disabled = true;
-        try {
-          const data = await fetchGasJsonp({ action: "login", id: userId, pass: inputPass });
-          if (!data || !data.ok) {
-            loginErrorEl.textContent = (data && data.error) || "パスワードが違います";
-            return;
-          }
-          currentUser = {
-            id: userId,
-            level: Number(data.level) || 1
-          };
-          loginModal.classList.remove("show");
-          startProblemByLevel(currentUser.level);
-        } catch (err) {
-          console.error(err);
-          loginErrorEl.textContent = "ログイン確認に失敗しました";
-        } finally {
-          btnLogin.disabled = false;
+        const actualPass = String(user.Pass ?? "").replace(/\.0$/, "");
+        if (inputPass !== actualPass) {
+          loginErrorEl.textContent = "パスワードが違います";
+          return;
         }
+        currentUser = {
+          id: String(user.ID),
+          level: Number(user.Level) || 1
+        };
+        loginModal.classList.remove("show");
+        startProblemByLevel(currentUser.level);
       });
 
       loginPassInput.addEventListener("keydown", (e) => {
