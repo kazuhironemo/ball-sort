@@ -1040,6 +1040,9 @@
           Array.from(boardEl.querySelectorAll(".tube-slot"), slot => [Number(slot.dataset.index), slot])
         );
 
+        const topFrag = document.createDocumentFragment();
+        const bottomFrag = document.createDocumentFragment();
+
         tubes.forEach((tube, idx) => {
           let slot = existingSlots.get(idx);
           if (!slot) {
@@ -1049,11 +1052,14 @@
           renderTubeSlot(slot, idx);
 
           if (idx < splitIdx) {
-            rowTopEl.appendChild(slot);
+            topFrag.appendChild(slot);
           } else {
-            rowBottomEl.appendChild(slot);
+            bottomFrag.appendChild(slot);
           }
         });
+
+        rowTopEl.appendChild(topFrag);
+        rowBottomEl.appendChild(bottomFrag);
 
         existingSlots.forEach((slot, index) => {
           if (index >= tubes.length) slot.remove();
@@ -2127,7 +2133,16 @@
         });
       }
 
+      function preloadCharacterImages() {
+        CHARACTER_IMAGES.forEach(file => {
+          const img = new Image();
+          img.decoding = "sync";
+          img.src = `svg/${encodeURIComponent(file)}`;
+        });
+      }
+
       // 初期起動
+      preloadCharacterImages();
       startRandomPuzzle();
       loadSpreadsheetData();
     })();
