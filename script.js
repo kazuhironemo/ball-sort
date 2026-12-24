@@ -2091,15 +2091,27 @@
       if (btnHint && hintModal && hintTextEl && btnCloseHint) {
         btnHint.addEventListener("click", () => {
           playTone("select");
+          const step = history.length + 1;
+          const modalTitleEl = hintModal.querySelector(".modal-title");
+          if (modalTitleEl) {
+            modalTitleEl.textContent = step <= 4 ? `${step}手目のヒント` : "ヒント";
+          }
+
           let hintText = "この問題にはヒントがありません。";
-          if (history.length > 0) {
-            hintText = "ヒントは1手目（最初に戻るを押した状態）のみ確認できます。";
+          if (step > 4) {
+            hintText = "ヒントは初手から4手目までです。";
           } else if (currentUser) {
             const target = sheetProblems.find(p => Number(p["問題番号"]) === Number(currentUser.level));
             if (target) {
-              const rawHint = target["ヒント"] ?? target["hint"] ?? "";
-              if (String(rawHint).trim() !== "") {
-                hintText = String(rawHint).trim();
+              const colHint = target[`ヒント${step}`] ?? target[`hint${step}`];
+              if (colHint !== undefined && String(colHint).trim() !== "") {
+                hintText = String(colHint).trim();
+              } else {
+                const rawHint = String(target["ヒント"] ?? target["hint"] ?? "").trim();
+                if (rawHint !== "") {
+                  const parts = rawHint.split(/\r?\n|[、,\/／]+/).map(s => s.trim()).filter(Boolean);
+                  hintText = parts[step - 1] || (step === 1 ? rawHint : `${step}手目のヒントはありません。`);
+                }
               }
             }
           }
