@@ -152,6 +152,7 @@
       }
 
       const ballMarkupCache = new Map();
+      const characterSvgCache = new Map();
 
       function getBallSVG(id, theme) {
         const key = `${theme}-${id}`;
@@ -193,7 +194,10 @@
 
         if (theme === "characters") {
           const characterImage = CHARACTER_IMAGES[id % CHARACTER_IMAGES.length];
-          return `<img src="svg/${encodeURIComponent(characterImage)}" alt="キャラクター ${id + 1}" draggable="false">`;
+          if (characterSvgCache.has(characterImage)) {
+            return characterSvgCache.get(characterImage);
+          }
+          return `<img src="svg/${encodeURIComponent(characterImage)}" alt="キャラクター ${id + 1}" draggable="false" decoding="sync">`;
         }
 
         if (theme === "emoji-characters") {
@@ -2134,10 +2138,17 @@
       }
 
       function preloadCharacterImages() {
-        CHARACTER_IMAGES.forEach(file => {
-          const img = new Image();
-          img.decoding = "sync";
-          img.src = `svg/${encodeURIComponent(file)}`;
+        Promise.all(CHARACTER_IMAGES.map(async (file) => {
+          try {
+            const res = await fetch(`svg/${encodeURIComponent(file)}`);
+            if (!res.ok) return;
+            const svgText = await res.text();
+            if (svgText.includes("<svg")) {
+              characterSvgCache.set(file, svgText);
+            }
+          } catch (_) {}
+        })).then(() => {
+          ballMarkupCache.clear();
         });
       }
 
