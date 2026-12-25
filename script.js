@@ -97,7 +97,7 @@
             if (Number.isInteger(savedPosition.rowGap) && savedPosition.rowGap >= 0 && savedPosition.rowGap <= 60) {
               positions[key].rowGap = savedPosition.rowGap;
             }
-            if (Number.isInteger(savedPosition.height) && savedPosition.height >= 50 && savedPosition.height <= 100) {
+            if (Number.isInteger(savedPosition.height) && savedPosition.height >= 50 && savedPosition.height <= 130) {
               positions[key].height = savedPosition.height;
             }
           }
@@ -702,9 +702,12 @@
         const value = Number(input.value);
         let min = POSITION_OFFSET_MIN;
         let max = POSITION_OFFSET_MAX;
-        if (setting === "width" || setting === "height") {
+        if (setting === "width") {
           min = TUBE_WIDTH_MIN_PERCENT;
           max = TUBE_WIDTH_MAX_PERCENT;
+        } else if (setting === "height") {
+          min = 50;
+          max = 130;
         } else if (setting === "sidePadding") {
           min = 0;
           max = 40;
