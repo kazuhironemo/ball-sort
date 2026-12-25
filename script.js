@@ -1000,7 +1000,7 @@
             ball.className = "ball";
           }
           delete ball.dataset.moving;
-          ball.style.visibility = "";
+          ball.style.opacity = "";
           ball.classList.remove("lifted");
           ball.style.removeProperty("--lift-offset");
           if (ball.dataset.colorId !== String(colorId) || ball.dataset.theme !== currentTheme) {
@@ -1234,7 +1234,7 @@
             clone.style.transform = `translate3d(${rect.left}px, ${rect.top}px, 0)`;
             document.body.appendChild(clone);
             el.dataset.moving = "true";
-            el.style.visibility = "hidden";
+            el.style.opacity = "0";
 
             const targetSlotIdx = dst.length + moveCount - 1 - i;
             const targetLeft = toGlassRect.left + (toGlassRect.width - ballSize) / 2;
