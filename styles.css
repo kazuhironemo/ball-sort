@@ -341,6 +341,7 @@
       z-index: 999;
       pointer-events: none;
       will-change: transform;
+      contain: layout style;
       margin: 0;
       will-change: transform;
       transition: none;
