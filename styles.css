@@ -312,7 +312,6 @@
       width: 100%;
       height: 100%;
       display: block;
-      filter: brightness(1.15);
     }
 
     .ball img {
